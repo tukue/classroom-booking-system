@@ -21,32 +21,33 @@ class BookingScheduleServiceTest {
 
     @Test
     void ordersByInstantWithStableTiesWithoutChangingRepositoryResults() {
-        Booking later = booking(3, ROOM, CUSTOMER, "2026-12-01T10:30:00Z");
-        Booking tieLast = booking(2, ROOM, CUSTOMER, "2026-12-01T11:00:00+02:00");
-        Booking tieFirst = booking(1, ROOM, CUSTOMER, "2026-12-01T09:00:00Z");
-        List<Booking> unordered = new ArrayList<>(List.of(later, tieLast, tieFirst));
+        Booking laterBooking = booking(3, ROOM, CUSTOMER, "2026-12-01T10:30:00Z");
+        Booking secondTiedBooking = booking(2, ROOM, CUSTOMER, "2026-12-01T11:00:00+02:00");
+        Booking firstTiedBooking = booking(1, ROOM, CUSTOMER, "2026-12-01T09:00:00Z");
+        List<Booking> unordered = new ArrayList<>(List.of(laterBooking, secondTiedBooking, firstTiedBooking));
         MemorySchedule repository = new MemorySchedule(unordered);
         BookingScheduleService service = service(repository);
 
         List<Booking> result = service.allUpcoming();
 
-        assertEquals(List.of(tieFirst, tieLast, later), result);
+        assertEquals(List.of(firstTiedBooking, secondTiedBooking, laterBooking), result);
         assertEquals(List.of(NOW), repository.cutoffs);
-        assertEquals(List.of(later, tieLast, tieFirst), unordered);
-        assertThrows(UnsupportedOperationException.class, () -> result.add(later));
+        assertEquals(List.of(laterBooking, secondTiedBooking, firstTiedBooking), unordered);
+        assertThrows(UnsupportedOperationException.class, () -> result.add(laterBooking));
     }
 
     @Test
     void filtersRoomAndCustomerIndependentlyAndSortsEachSchedule() {
-        Booking roomOnly = booking(1, ROOM, UUID.randomUUID(), "2026-12-01T09:00:00Z");
-        Booking customerOnly = booking(2, UUID.randomUUID(), CUSTOMER, "2026-12-01T09:30:00Z");
-        Booking both = booking(3, ROOM, CUSTOMER, "2026-12-01T12:00:00Z");
-        Booking unrelated = booking(4, UUID.randomUUID(), UUID.randomUUID(), "2026-12-01T10:00:00Z");
-        MemorySchedule repository = new MemorySchedule(List.of(both, unrelated, customerOnly, roomOnly));
+        Booking classroomBooking = booking(1, ROOM, UUID.randomUUID(), "2026-12-01T09:00:00Z");
+        Booking customerBooking = booking(2, UUID.randomUUID(), CUSTOMER, "2026-12-01T09:30:00Z");
+        Booking matchingBooking = booking(3, ROOM, CUSTOMER, "2026-12-01T12:00:00Z");
+        Booking otherBooking = booking(4, UUID.randomUUID(), UUID.randomUUID(), "2026-12-01T10:00:00Z");
+        MemorySchedule repository = new MemorySchedule(
+                List.of(matchingBooking, otherBooking, customerBooking, classroomBooking));
         BookingScheduleService service = service(repository);
 
-        assertEquals(List.of(roomOnly, both), service.upcomingByClassroom(ROOM));
-        assertEquals(List.of(customerOnly, both), service.upcomingByCustomer(CUSTOMER));
+        assertEquals(List.of(classroomBooking, matchingBooking), service.upcomingByClassroom(ROOM));
+        assertEquals(List.of(customerBooking, matchingBooking), service.upcomingByCustomer(CUSTOMER));
         assertEquals(List.of("classroom:" + ROOM, "customer:" + CUSTOMER), repository.calls);
         assertEquals(List.of(NOW, NOW), repository.cutoffs);
         assertEquals(List.of(), service.upcomingByClassroom(UUID.randomUUID()));
