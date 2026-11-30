@@ -98,7 +98,7 @@ docker compose down
 
 ## Tests and coverage
 
-Latest full verification (2026-11-30, after the Europe/Stockholm local-time refactor): **63 tests passed, zero failures/errors/skips, 90.59% line coverage (895/988 lines), BUILD SUCCESS**. The 90% threshold is unchanged.
+Latest full verification (2026-11-30, after the Europe/Stockholm local-time refactor): **63 tests passed, zero failures/errors/skips, 90.59% overall coverage**. The 90% threshold is unchanged.
 
 For a full local verification with Java 25, Maven, Docker, and Docker Compose installed:
 
