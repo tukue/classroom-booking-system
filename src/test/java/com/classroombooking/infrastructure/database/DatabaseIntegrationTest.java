@@ -3,6 +3,7 @@ package com.classroombooking.infrastructure.database;
 import com.classroombooking.Main;
 import com.classroombooking.application.booking.BookingDuplicateException;
 import com.classroombooking.application.booking.BookingService;
+import com.classroombooking.application.booking.BookingScheduleService;
 import com.classroombooking.application.classroom.ClassroomService;
 import com.classroombooking.application.customer.CustomerService;
 import com.classroombooking.application.roomsearch.RoomRequirementsFactory;
@@ -15,12 +16,10 @@ import com.classroombooking.domain.model.Classroom;
 import com.classroombooking.domain.model.CompanyCustomer;
 import com.classroombooking.domain.model.Customer;
 import com.classroombooking.domain.model.IndividualCustomer;
-import com.classroombooking.domain.repository.BookingRepository;
 import com.classroombooking.domain.repository.BookingUserRepository;
 import com.classroombooking.domain.repository.CustomerRepository;
 import com.classroombooking.infrastructure.persistence.JdbcBookingRepository;
 import com.classroombooking.infrastructure.persistence.JdbcBookingUserRepository;
-import com.classroombooking.infrastructure.persistence.JdbcBookingScheduleRepository;
 import com.classroombooking.infrastructure.persistence.JdbcClassroomRepository;
 import com.classroombooking.infrastructure.persistence.JdbcCustomerRepository;
 import com.classroombooking.infrastructure.persistence.JdbcBookingAvailabilityRepository;
@@ -312,16 +311,22 @@ class DatabaseIntegrationTest {
                 insertBooking(connection, unrelated, otherCustomer, bookingUser, otherRoom,
                         tomorrow.plusHours(3), tomorrow.plusHours(4));
 
-                var repository = new JdbcBookingScheduleRepository(database);
+                var repository = new JdbcBookingRepository(database);
+                var schedule = new BookingScheduleService(repository, Clock.fixed(tomorrow.toInstant(), ZoneOffset.UTC));
                 assertEquals(List.of(roomFirst, roomLast),
-                        repository.findUpcomingByClassroom(room, tomorrow).stream().map(Booking::id).toList());
+                        schedule.upcomingByClassroom(room).stream().map(Booking::id).toList());
                 assertEquals(List.of(customerFirst, roomLast),
-                        repository.findUpcomingByCustomer(customer, cutoff).stream().map(Booking::id).toList());
-                assertEquals(List.of(), repository.findUpcomingByClassroom(UUID.randomUUID(), cutoff));
+                        schedule.upcomingByCustomer(customer).stream().map(Booking::id).toList());
+                assertEquals(List.of(), schedule.upcomingByClassroom(UUID.randomUUID()));
 
                 List<UUID> expected = List.of(roomFirst, customerFirst, roomLast, unrelated);
-                assertEquals(expected, repository.findAllUpcoming(tomorrow).stream()
+                assertEquals(expected, schedule.allUpcoming().stream()
                         .filter(booking -> booking.bookingUserId().equals(bookingUser)).map(Booking::id).toList());
+                // Include starts exactly at the cutoff; exclude them immediately after it.
+                assertTrue(repository.findAllUpcoming(tomorrow).stream()
+                        .anyMatch(booking -> booking.id().equals(roomFirst)));
+                assertTrue(repository.findAllUpcoming(tomorrow.plusNanos(1_000)).stream()
+                        .noneMatch(booking -> booking.id().equals(roomFirst) || booking.id().equals(past)));
 
                 String allUpcoming = runConsole("10\n0\n");
                 int previousPosition = -1;
@@ -337,7 +342,8 @@ class DatabaseIntegrationTest {
                     var view = new ConsoleView(
                             new ByteArrayInputStream("11\n10\n0\n".getBytes(StandardCharsets.UTF_8)), output);
                     var customers = new CustomerController(new CustomerService(new JdbcCustomerRepository(database)));
-                    var schedules = new BookingScheduleController(repository, Clock.fixed(cutoff.toInstant(), ZoneOffset.UTC));
+                    var schedules = new BookingScheduleController(new BookingScheduleService(
+                            repository, Clock.fixed(cutoff.toInstant(), ZoneOffset.UTC)));
                     new ConsoleMenu(null, customers, null, schedules, view).run();
                 }
                 String scheduleOnly = scheduleOnlyOutput.toString(StandardCharsets.UTF_8);
@@ -440,7 +446,9 @@ class DatabaseIntegrationTest {
         JdbcClassroomRepository classrooms = new JdbcClassroomRepository(databaseManager);
         JdbcEquipmentRepository equipmentRepository = new JdbcEquipmentRepository(databaseManager);
         RoomRequirementsFactory requirementsFactory = new RoomRequirementsFactory(equipmentRepository);
-        BookingRepository bookings = new JdbcBookingRepository(databaseManager);
+        JdbcBookingRepository bookings = new JdbcBookingRepository(databaseManager);
+        BookingScheduleService schedule = new BookingScheduleService(bookings,
+                Clock.fixed(OffsetDateTime.parse("2026-12-02T00:00:00Z").toInstant(), ZoneOffset.UTC));
         BookingUserRepository bookingUsers = new JdbcBookingUserRepository(databaseManager);
 
         String suffix = UUID.randomUUID().toString();
@@ -472,7 +480,7 @@ class DatabaseIntegrationTest {
                         bookingController, view).run();
             }
 
-            List<Booking> customerBookings = bookings.findUpcomingByCustomer(customer.id(), startsAt.minusDays(1));
+            List<Booking> customerBookings = schedule.upcomingByCustomer(customer.id());
             assertEquals(1, customerBookings.size());
             Booking savedBooking = customerBookings.getFirst();
             assertEquals(customer.id(), savedBooking.customerId());
@@ -481,9 +489,9 @@ class DatabaseIntegrationTest {
             assertEquals(endsAt, savedBooking.endsAt());
             assertEquals("Allergy: peanuts", savedBooking.comments());
             assertEquals(savedBooking, bookings.findById(savedBooking.id()).orElseThrow());
-            assertTrue(bookings.findUpcomingByClassroom(room.id(), startsAt.minusDays(1))
+            assertTrue(schedule.upcomingByClassroom(room.id())
                     .contains(savedBooking));
-            assertTrue(bookings.findAllUpcoming(startsAt.minusDays(1)).contains(savedBooking));
+            assertTrue(schedule.allUpcoming().contains(savedBooking));
 
             BookingUser bookingUser = bookingUsers.findByEmail(bookingUserEmail).orElseThrow();
             assertEquals("Booking Operator", bookingUser.name());
