@@ -21,11 +21,13 @@ bash scripts/verify-db.sh
 
 The runner creates a temporary PostgreSQL 17 database, generates its password, selects an available localhost port, waits for readiness, and runs `mvn -Ddb.integration=true clean verify`. It removes the test container and its data afterward. It does not require `.env` or use the development database.
 
-Initial database baseline on 2026-11-30: **54 tests passed, zero failures/errors/skips, 90.17% line coverage (890/987 lines), BUILD SUCCESS**. The high-priority improvement is complete. The original 13 skipped integration tests all ran successfully; no extra tests or coverage-threshold changes were needed. The three Medium improvements are now implemented: schedule streams, one schedule query path, and current UML/architecture diagrams. See [requirement gaps](REQUIREMENT_GAPS.md) for evidence and the latest verification result.
+Initial database baseline on 2026-11-30: **54 tests passed, zero failures/errors/skips, 90.17% overall coverage**. The high-priority improvement is complete. The original 13 skipped integration tests all ran successfully; no extra tests or coverage-threshold changes were needed. The three Medium improvements are now implemented: schedule streams, one schedule query path, and current UML/architecture diagrams. See [requirement gaps](REQUIREMENT_GAPS.md) for evidence and the latest verification result.
 
-Latest verification after the Medium improvements: **58 tests passed, zero failures/errors/skips, 90.29% line coverage (883/978 lines), BUILD SUCCESS**. The 90% threshold is unchanged, and all four planned improvements are complete.
+Latest verification after the Europe/Stockholm local-time refactor: **63 tests passed, zero failures/errors/skips, 90.59% overall coverage**. The 90% threshold is unchanged, and all four planned improvements are complete.
 
 ## Course scope
+
+The time-format usability follow-up aligns valid test fixtures and documented examples with minute precision. Console input and schedule display use `YYYY-MM-DD HH:MM` in `Europe/Stockholm`; timezone-aware storage and second/sub-second boundary coverage remain intact. This is a presentation improvement, not a new assignment requirement.
 
 Demonstration room data is suitable for this course project when clearly labeled. Replacing it with real facility data and a broader class-comment review are outside this active improvement plan. This prioritization does not change the original assignment requirements.
 

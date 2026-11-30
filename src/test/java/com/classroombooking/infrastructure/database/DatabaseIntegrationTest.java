@@ -124,14 +124,14 @@ class DatabaseIntegrationTest {
                 insertBookingUser(connection, bookingUserId);
                 UUID classroomId = findFirstClassroomId(connection);
                 insertBooking(connection, firstBookingId, customerId, bookingUserId, classroomId,
-                        OffsetDateTime.parse("2026-12-01T09:00:00Z"),
-                        OffsetDateTime.parse("2026-12-01T10:00:00Z"));
+                        OffsetDateTime.parse("2026-12-01T09:00Z"),
+                        OffsetDateTime.parse("2026-12-01T10:00Z"));
 
                 SQLException conflict = assertThrows(SQLException.class,
                         () -> insertBooking(connection, secondBookingId, customerId, bookingUserId,
                                 classroomId,
-                                OffsetDateTime.parse("2026-12-01T09:30:00Z"),
-                                OffsetDateTime.parse("2026-12-01T10:30:00Z")));
+                                OffsetDateTime.parse("2026-12-01T09:30Z"),
+                                OffsetDateTime.parse("2026-12-01T10:30Z")));
                 assertEquals("23P01", conflict.getSQLState());
             } finally {
                 connection.rollback();
@@ -424,8 +424,8 @@ class DatabaseIntegrationTest {
                 insertBookingUser(connection, bookingUserId);
                 UUID classroomId = findClassroomId(connection, "Training Room 05");
                 insertBooking(connection, bookingId, customerId, bookingUserId, classroomId,
-                        OffsetDateTime.parse("2026-12-02T09:00:00Z"),
-                        OffsetDateTime.parse("2026-12-02T10:00:00Z"));
+                        OffsetDateTime.parse("2026-12-02T09:00Z"),
+                        OffsetDateTime.parse("2026-12-02T10:00Z"));
             }
 
             RoomSearchService roomSearchService = new RoomSearchService(
@@ -435,7 +435,7 @@ class DatabaseIntegrationTest {
                     new JdbcEquipmentRepository(databaseManager));
             CustomerController customerController = new CustomerController(
                     new CustomerService(new JdbcCustomerRepository(databaseManager)));
-            String input = "7\n2026-12-02T09:30:00Z\n2026-12-02T10:30:00Z\n"
+            String input = "7\n2026-12-02 10:30\n2026-12-02 11:30\n"
                     + "20\nPROJECTOR\ny\n0\n";
             ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
             try (PrintStream output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8)) {
@@ -463,7 +463,7 @@ class DatabaseIntegrationTest {
         RoomRequirementsFactory requirementsFactory = new RoomRequirementsFactory(equipmentRepository);
         JdbcBookingRepository bookings = new JdbcBookingRepository(databaseManager);
         BookingScheduleService schedule = new BookingScheduleService(bookings,
-                Clock.fixed(OffsetDateTime.parse("2026-12-02T00:00:00Z").toInstant(), ZoneOffset.UTC));
+                Clock.fixed(OffsetDateTime.parse("2026-12-02T00:00Z").toInstant(), ZoneOffset.UTC));
         BookingUserRepository bookingUsers = new JdbcBookingUserRepository(databaseManager);
 
         String suffix = UUID.randomUUID().toString();
@@ -472,8 +472,8 @@ class DatabaseIntegrationTest {
         Classroom room = classrooms.findAll().stream()
                 .filter(classroom -> classroom.name().equals("Training Room 07"))
                 .findFirst().orElseThrow();
-        OffsetDateTime startsAt = OffsetDateTime.parse("2026-12-03T09:00:00Z");
-        OffsetDateTime endsAt = OffsetDateTime.parse("2026-12-03T10:00:00Z");
+        OffsetDateTime startsAt = OffsetDateTime.parse("2026-12-03T09:00Z");
+        OffsetDateTime endsAt = OffsetDateTime.parse("2026-12-03T10:00Z");
         String bookingUserEmail = "booking-user-" + suffix + "@example.test";
         BookingService service = new BookingService(bookings, bookingUsers, classrooms, customers);
         BookingController bookingController = new BookingController(service, requirementsFactory);
@@ -483,7 +483,7 @@ class DatabaseIntegrationTest {
         ClassroomController classroomController = createClassroomController(databaseManager);
         CustomerController customerController = new CustomerController(new CustomerService(customers));
         String input = "11\n" + customer.id() + "\nBooking Operator\n" + bookingUserEmail + "\n"
-                + startsAt + "\n" + endsAt + "\n20\nPROJECTOR\ny\n" + room.id()
+                + "2026-12-03 10:00\n2026-12-03 11:00\n20\nPROJECTOR\ny\n" + room.id()
                 + "\nAllergy: peanuts\n0\n";
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
 

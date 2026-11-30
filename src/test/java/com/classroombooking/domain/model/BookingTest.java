@@ -12,18 +12,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BookingTest {
     @Test
     void detectsOverlappingButAllowsAdjacentIntervals() {
-        Booking booking = booking("09:00:00Z", "10:00:00Z");
+        Booking booking = booking("09:00Z", "10:00Z");
 
-        assertTrue(booking.overlaps(time("09:30:00Z"), time("10:30:00Z")));
-        assertFalse(booking.overlaps(time("10:00:00Z"), time("11:00:00Z")));
-        assertFalse(booking.overlaps(time("08:00:00Z"), time("09:00:00Z")));
+        assertTrue(booking.overlaps(time("09:30Z"), time("10:30Z")));
+        assertFalse(booking.overlaps(time("10:00Z"), time("11:00Z")));
+        assertFalse(booking.overlaps(time("08:00Z"), time("09:00Z")));
     }
 
     @Test
     void rejectsInvalidTimeRange() {
         assertThrows(IllegalArgumentException.class,
                 () -> new Booking(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                        UUID.randomUUID(), time("10:00:00Z"), time("10:00:00Z"), null));
+                        UUID.randomUUID(), time("10:00Z"), time("10:00Z"), null));
     }
 
     private Booking booking(String start, String end) {

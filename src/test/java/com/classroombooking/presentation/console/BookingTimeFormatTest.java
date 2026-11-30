@@ -1,0 +1,63 @@
+package com.classroombooking.presentation.console;
+
+import org.junit.jupiter.api.Test;
+
+import java.time.OffsetDateTime;
+import java.util.Arrays;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class BookingTimeFormatTest {
+    @Test
+    void parsesStockholmWinterAndSummerTimesWithoutSeconds() {
+        assertEquals(OffsetDateTime.parse("2026-12-01T09:00+01:00"),
+                BookingTimeFormat.parse("2026-12-01 09:00"));
+        assertEquals(OffsetDateTime.parse("2026-07-01T09:30+02:00"),
+                BookingTimeFormat.parse(" 2026-07-01 09:30 "));
+    }
+
+    @Test
+    void acceptsValidLeapDaysAndRejectsInvalidDatesOrInputFormats() {
+        assertEquals(OffsetDateTime.parse("2028-02-29T09:00+01:00"),
+                BookingTimeFormat.parse("2028-02-29 09:00"));
+        for (String input : Arrays.asList(null, "", "2026-02-29 09:00", "2026-04-31 09:00",
+                "2026-12-01 24:00", "2026-12-01 09:60", "2026-12-01 09:00:00",
+                "2026-12-01T09:00+01:00", "01/12/2026 09:00")) {
+            IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                    () -> BookingTimeFormat.parse(input));
+            assertTrue(error.getMessage().contains("YYYY-MM-DD HH:MM"));
+        }
+    }
+
+    @Test
+    void rejectsMissingAndRepeatedTimesDuringDaylightSavingChanges() {
+        IllegalArgumentException missingTime = assertThrows(IllegalArgumentException.class,
+                () -> BookingTimeFormat.parse("2026-03-29 02:30"));
+        assertTrue(missingTime.getMessage().contains("does not exist"));
+
+        IllegalArgumentException repeatedTime = assertThrows(IllegalArgumentException.class,
+                () -> BookingTimeFormat.parse("2026-10-25 02:30"));
+        assertTrue(repeatedTime.getMessage().contains("occurs twice"));
+    }
+
+    @Test
+    void convertsValidTimesOnEachSideOfClockChangesToTheirActualInstants() {
+        OffsetDateTime beforeSpringChange = BookingTimeFormat.parse("2026-03-29 01:30");
+        OffsetDateTime afterSpringChange = BookingTimeFormat.parse("2026-03-29 03:30");
+        assertEquals(1, java.time.Duration.between(beforeSpringChange, afterSpringChange).toHours());
+
+        OffsetDateTime beforeAutumnChange = BookingTimeFormat.parse("2026-10-25 01:30");
+        OffsetDateTime afterAutumnChange = BookingTimeFormat.parse("2026-10-25 03:30");
+        assertEquals(3, java.time.Duration.between(beforeAutumnChange, afterAutumnChange).toHours());
+    }
+
+    @Test
+    void displaysStoredInstantsInStockholmTimeWithMinutePrecision() {
+        assertEquals("2026-12-01 09:00",
+                BookingTimeFormat.format(OffsetDateTime.parse("2026-12-01T08:00:30Z")));
+        assertEquals("2026-07-01 09:30",
+                BookingTimeFormat.format(OffsetDateTime.parse("2026-07-01T07:30Z")));
+    }
+}

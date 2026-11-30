@@ -194,8 +194,8 @@ public final class ConsoleMenu {
     }
 
     private void searchAvailableClassrooms() {
-        String startsAt = view.readText("Start time (ISO-8601 with offset): ");
-        String endsAt = view.readText("End time (ISO-8601 with offset): ");
+        String startsAt = view.readText("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
+        String endsAt = view.readText("End time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
         if (startsAt == null || endsAt == null) {
             return;
         }
@@ -221,8 +221,8 @@ public final class ConsoleMenu {
         String customerId = view.readText("Customer ID: ");
         String bookingUserName = view.readText("Booking user name: ");
         String bookingUserEmail = view.readText("Booking user email: ");
-        String startsAt = view.readText("Start time (ISO-8601 with offset): ");
-        String endsAt = view.readText("End time (ISO-8601 with offset): ");
+        String startsAt = view.readText("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
+        String endsAt = view.readText("End time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
         if (customerId == null || bookingUserName == null || bookingUserEmail == null
                 || startsAt == null || endsAt == null) {
             return;

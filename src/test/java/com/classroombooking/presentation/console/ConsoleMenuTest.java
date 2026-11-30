@@ -46,7 +46,7 @@ class ConsoleMenuTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "1\n2\nAlex Customer\nalex.customer@example.test\n"
                 + "11\n" + bookingCustomer.id() + "\nTest User\ntest.user@example.test\n"
-                + "2026-12-02T09:00:00Z\n2026-12-02T10:00:00Z\n12\nPROJECTOR\ny\n"
+                + "2026-12-02 10:00\n2026-12-02 11:00\n12\nPROJECTOR\ny\n"
                 + classroom.id() + "\nTeam workshop\n0\n";
         ConsoleMenu menu = menu(input, output, customers, List.of(classroom), List.of(), List.of(projector));
 
@@ -56,6 +56,8 @@ class ConsoleMenuTest {
         assertTrue(display.contains("Registered customer Alex Customer."));
         assertTrue(display.contains("Training Room | capacity: 20 | accessible: yes"));
         assertTrue(display.contains("Booking created:"));
+        assertTrue(display.contains("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM):"));
+        assertTrue(display.contains("End time (Europe/Stockholm, YYYY-MM-DD HH:MM):"));
         assertTrue(display.contains("Goodbye."));
         assertFalse(display.contains("Error:"));
         assertEquals(2, customers.findAll().size());
@@ -68,13 +70,14 @@ class ConsoleMenuTest {
             ConsoleView view = new ConsoleView(new ByteArrayInputStream(new byte[0]), output);
             view.showBookings(List.of());
             view.showBookings(List.of(new Booking(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                    UUID.randomUUID(), OffsetDateTime.parse("2026-12-01T09:00:00Z"),
-                    OffsetDateTime.parse("2026-12-01T10:00:00Z"), "Arrange projector")));
+                    UUID.randomUUID(), OffsetDateTime.parse("2026-12-01T09:00Z"),
+                    OffsetDateTime.parse("2026-12-01T10:00Z"), "Arrange projector")));
         }
         String display = outputBytes.toString(StandardCharsets.UTF_8);
         assertTrue(display.contains("No upcoming bookings found."));
-        assertTrue(display.contains("Upcoming bookings (UTC)"));
+        assertTrue(display.contains("Upcoming bookings (Europe/Stockholm)"));
         assertTrue(display.contains("Arrange projector"));
+        assertTrue(display.contains("2026-12-01 10:00 to 2026-12-01 11:00"));
     }
 
     @Test
@@ -133,10 +136,10 @@ class ConsoleMenuTest {
         Classroom booked = new Classroom(UUID.randomUUID(), "Booked Room", 24,
                 java.util.Set.of(projector), true);
         Booking existingBooking = new Booking(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                booked.id(), OffsetDateTime.parse("2026-12-02T09:00:00Z"),
-                OffsetDateTime.parse("2026-12-02T10:00:00Z"), null);
+                booked.id(), OffsetDateTime.parse("2026-12-02T09:00Z"),
+                OffsetDateTime.parse("2026-12-02T10:00Z"), null);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        ConsoleMenu menu = menu("7\n2026-12-02T09:30:00Z\n2026-12-02T10:30:00Z\n"
+        ConsoleMenu menu = menu("7\n2026-12-02 10:30\n2026-12-02 11:30\n"
                         + "12\nPROJECTOR\ny\n0\n", output,
                 new InMemoryCustomerRepository(), List.of(available, booked),
                 List.of(existingBooking), List.of(projector));
@@ -155,7 +158,7 @@ class ConsoleMenuTest {
         Classroom room = new Classroom(UUID.randomUUID(), "Projector Room", 20,
                 java.util.Set.of(projectorUppercase), true);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        ConsoleMenu menu = menu("7\n2026-12-02T09:00:00Z\n2026-12-02T10:00:00Z\n"
+        ConsoleMenu menu = menu("7\n2026-12-02 10:00\n2026-12-02 11:00\n"
                         + "10\nPROJECTOR\ny\n0\n", output, new InMemoryCustomerRepository(),
                 List.of(room), List.of(), List.of(projectorUppercase, projectorLowercase));
 
@@ -169,7 +172,7 @@ class ConsoleMenuTest {
     @Test
     void stopsSearchWhenTimeInputEndsBeforeCapacity() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        ConsoleMenu menu = menu("7\n2026-12-02T09:00:00Z\n", output,
+        ConsoleMenu menu = menu("7\n2026-12-02 10:00\n", output,
                 new InMemoryCustomerRepository());
 
         menu.run();

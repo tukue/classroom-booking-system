@@ -15,15 +15,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class BookingScheduleServiceTest {
-    private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-01T09:00:00Z");
+    private static final OffsetDateTime NOW = OffsetDateTime.parse("2026-12-01T09:00Z");
     private static final UUID ROOM = UUID.randomUUID();
     private static final UUID CUSTOMER = UUID.randomUUID();
 
     @Test
     void ordersByInstantWithStableTiesWithoutChangingRepositoryResults() {
-        Booking laterBooking = booking(3, ROOM, CUSTOMER, "2026-12-01T10:30:00Z");
-        Booking secondTiedBooking = booking(2, ROOM, CUSTOMER, "2026-12-01T11:00:00+02:00");
-        Booking firstTiedBooking = booking(1, ROOM, CUSTOMER, "2026-12-01T09:00:00Z");
+        Booking laterBooking = booking(3, ROOM, CUSTOMER, "2026-12-01T10:30Z");
+        Booking secondTiedBooking = booking(2, ROOM, CUSTOMER, "2026-12-01T11:00+02:00");
+        Booking firstTiedBooking = booking(1, ROOM, CUSTOMER, "2026-12-01T09:00Z");
         List<Booking> unordered = new ArrayList<>(List.of(laterBooking, secondTiedBooking, firstTiedBooking));
         MemorySchedule repository = new MemorySchedule(unordered);
         BookingScheduleService service = service(repository);
@@ -38,10 +38,10 @@ class BookingScheduleServiceTest {
 
     @Test
     void filtersRoomAndCustomerIndependentlyAndSortsEachSchedule() {
-        Booking classroomBooking = booking(1, ROOM, UUID.randomUUID(), "2026-12-01T09:00:00Z");
-        Booking customerBooking = booking(2, UUID.randomUUID(), CUSTOMER, "2026-12-01T09:30:00Z");
-        Booking matchingBooking = booking(3, ROOM, CUSTOMER, "2026-12-01T12:00:00Z");
-        Booking otherBooking = booking(4, UUID.randomUUID(), UUID.randomUUID(), "2026-12-01T10:00:00Z");
+        Booking classroomBooking = booking(1, ROOM, UUID.randomUUID(), "2026-12-01T09:00Z");
+        Booking customerBooking = booking(2, UUID.randomUUID(), CUSTOMER, "2026-12-01T09:30Z");
+        Booking matchingBooking = booking(3, ROOM, CUSTOMER, "2026-12-01T12:00Z");
+        Booking otherBooking = booking(4, UUID.randomUUID(), UUID.randomUUID(), "2026-12-01T10:00Z");
         MemorySchedule repository = new MemorySchedule(
                 List.of(matchingBooking, otherBooking, customerBooking, classroomBooking));
         BookingScheduleService service = service(repository);
@@ -68,7 +68,7 @@ class BookingScheduleServiceTest {
     @Test
     void enforcesInclusiveCutoffWithStreamsForAllAndScopedResults() {
         Booking justBefore = booking(1, ROOM, CUSTOMER, "2026-12-01T08:59:59.999999Z");
-        Booking atCutoff = booking(2, ROOM, CUSTOMER, "2026-12-01T10:00:00+01:00");
+        Booking atCutoff = booking(2, ROOM, CUSTOMER, "2026-12-01T10:00+01:00");
         BookingScheduleService service = service(new MemorySchedule(List.of(justBefore, atCutoff)));
 
         assertEquals(List.of(atCutoff), service.allUpcoming());

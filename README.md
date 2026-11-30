@@ -81,7 +81,14 @@ Use the menu to:
 - Create a booking for a registered customer, with a booking-user identity and optional comments.
 - View upcoming bookings by classroom, by customer, or across the system.
 
-Booking times are entered as ISO-8601 date-times with an offset, for example `2026-12-01T09:00+01:00`.
+Enter booking and search times as **`YYYY-MM-DD HH:MM`**, using the `Europe/Stockholm` timezone. Seconds and timezone offsets are not entered:
+
+```text
+Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): 2026-12-01 09:00
+End time (Europe/Stockholm, YYYY-MM-DD HH:MM):   2026-12-01 10:30
+```
+
+Schedules use the same local format. The application applies the winter/summer offset automatically and keeps `OffsetDateTime`/PostgreSQL `TIMESTAMPTZ` internally; existing database data needs no migration. Invalid dates, seconds, and the missing/repeated local times during clock changes are rejected with a clear message. This console format is a usability choice, not an additional course requirement.
 
 Stop PostgreSQL with:
 
@@ -91,7 +98,7 @@ docker compose down
 
 ## Tests and coverage
 
-Latest full verification (2026-11-30, after scoped-query review fixes): **58 tests passed, zero failures/errors/skips, 90.29% line coverage (883/978 lines), BUILD SUCCESS**. The 90% threshold is unchanged.
+Latest full verification (2026-11-30, after the Europe/Stockholm local-time refactor): **63 tests passed, zero failures/errors/skips, 90.59% overall coverage**. The 90% threshold is unchanged.
 
 For a full local verification with Java 25, Maven, Docker, and Docker Compose installed:
 
@@ -112,6 +119,8 @@ The automated console test exercises customer registration, qualifying-room sele
 ```bash
 mvn test
 ```
+
+Valid console test inputs use `YYYY-MM-DD HH:MM`, for example `2026-12-01 09:00`, in `Europe/Stockholm`. Expected domain/database timestamps also omit seconds in their test literals but retain an offset, for example `2026-12-01T09:00+01:00`, because they represent stored instants. Explicit seconds remain only in tests for rejected console input, sub-minute cutoff boundaries, and minute-only display of existing precise timestamps.
 
 Database integration tests are skipped by default; `mvn test` alone does not verify PostgreSQL behavior. To use an already configured **development/test database** instead of the isolated runner, start PostgreSQL and load `.env`:
 
