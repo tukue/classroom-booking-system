@@ -142,7 +142,7 @@ public final class ConsoleView {
             showMessage("No upcoming bookings found.");
             return;
         }
-        showMessage("Upcoming bookings (Swedish time)");
+        showMessage("Upcoming bookings (Europe/Stockholm)");
         for (Booking booking : bookings) {
             output.printf("%s to %s | Classroom: %s | Customer: %s | Booking: %s%n",
                     BookingTimeFormat.format(booking.startsAt()), BookingTimeFormat.format(booking.endsAt()),

@@ -73,7 +73,7 @@ class ConsoleMenuTest {
         }
         String display = outputBytes.toString(StandardCharsets.UTF_8);
         assertTrue(display.contains("No upcoming bookings found."));
-        assertTrue(display.contains("Upcoming bookings (Swedish time)"));
+        assertTrue(display.contains("Upcoming bookings (Europe/Stockholm)"));
         assertTrue(display.contains("Arrange projector"));
         assertTrue(display.contains("2026-12-01 10:00 to 2026-12-01 11:00"));
     }

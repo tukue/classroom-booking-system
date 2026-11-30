@@ -8,7 +8,7 @@ import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Locale;
 
-/** Converts minute-precision Swedish console times to/from timezone-aware booking times. */
+/** Converts minute-precision Europe/Stockholm console times to/from timezone-aware booking times. */
 final class BookingTimeFormat {
     private static final ZoneId FACILITY_ZONE = ZoneId.of("Europe/Stockholm");
     private static final DateTimeFormatter FORMAT = DateTimeFormatter
@@ -24,7 +24,7 @@ final class BookingTimeFormat {
             localTime = LocalDateTime.parse(input == null ? "" : input.strip(), FORMAT);
         } catch (DateTimeParseException exception) {
             throw new IllegalArgumentException(
-                    "Enter Swedish date and time as YYYY-MM-DD HH:MM, for example 2026-12-01 09:00.",
+                    "Enter date and time in Europe/Stockholm as YYYY-MM-DD HH:MM, for example 2026-12-01 09:00.",
                     exception);
         }
 

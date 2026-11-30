@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BookingTimeFormatTest {
     @Test
-    void parsesSwedishWinterAndSummerTimesWithoutSeconds() {
+    void parsesStockholmWinterAndSummerTimesWithoutSeconds() {
         assertEquals(OffsetDateTime.parse("2026-12-01T09:00:00+01:00"),
                 BookingTimeFormat.parse("2026-12-01 09:00"));
         assertEquals(OffsetDateTime.parse("2026-07-01T09:30:00+02:00"),
@@ -54,7 +54,7 @@ class BookingTimeFormatTest {
     }
 
     @Test
-    void displaysStoredInstantsInSwedishTimeWithMinutePrecision() {
+    void displaysStoredInstantsInStockholmTimeWithMinutePrecision() {
         assertEquals("2026-12-01 09:00",
                 BookingTimeFormat.format(OffsetDateTime.parse("2026-12-01T08:00:30Z")));
         assertEquals("2026-07-01 09:30",

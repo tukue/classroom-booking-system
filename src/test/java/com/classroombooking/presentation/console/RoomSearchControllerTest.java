@@ -20,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RoomSearchControllerTest {
     @Test
-    void resolvesEquipmentNamesAndParsesSwedishLocalSearchTimes() {
+    void resolvesEquipmentNamesAndParsesStockholmLocalSearchTimes() {
         Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
         Classroom classroom = new Classroom(UUID.randomUUID(), "Training Room", 20,
                 Set.of(projector), true);
