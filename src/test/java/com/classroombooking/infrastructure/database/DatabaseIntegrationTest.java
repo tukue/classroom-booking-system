@@ -435,7 +435,7 @@ class DatabaseIntegrationTest {
                     new JdbcEquipmentRepository(databaseManager));
             CustomerController customerController = new CustomerController(
                     new CustomerService(new JdbcCustomerRepository(databaseManager)));
-            String input = "7\n2026-12-02T09:30:00Z\n2026-12-02T10:30:00Z\n"
+            String input = "7\n2026-12-02 10:30\n2026-12-02 11:30\n"
                     + "20\nPROJECTOR\ny\n0\n";
             ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
             try (PrintStream output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8)) {
@@ -483,7 +483,7 @@ class DatabaseIntegrationTest {
         ClassroomController classroomController = createClassroomController(databaseManager);
         CustomerController customerController = new CustomerController(new CustomerService(customers));
         String input = "11\n" + customer.id() + "\nBooking Operator\n" + bookingUserEmail + "\n"
-                + startsAt + "\n" + endsAt + "\n20\nPROJECTOR\ny\n" + room.id()
+                + "2026-12-03 10:00\n2026-12-03 11:00\n20\nPROJECTOR\ny\n" + room.id()
                 + "\nAllergy: peanuts\n0\n";
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
 

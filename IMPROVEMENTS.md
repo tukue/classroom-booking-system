@@ -23,7 +23,7 @@ The runner creates a temporary PostgreSQL 17 database, generates its password, s
 
 Initial database baseline on 2026-11-30: **54 tests passed, zero failures/errors/skips, 90.17% line coverage (890/987 lines), BUILD SUCCESS**. The high-priority improvement is complete. The original 13 skipped integration tests all ran successfully; no extra tests or coverage-threshold changes were needed. The three Medium improvements are now implemented: schedule streams, one schedule query path, and current UML/architecture diagrams. See [requirement gaps](REQUIREMENT_GAPS.md) for evidence and the latest verification result.
 
-Latest verification after the Medium improvements: **58 tests passed, zero failures/errors/skips, 90.29% line coverage (883/978 lines), BUILD SUCCESS**. The 90% threshold is unchanged, and all four planned improvements are complete.
+Latest verification after the Swedish local-time refactor: **63 tests passed, zero failures/errors/skips, 90.59% line coverage (895/988 lines), BUILD SUCCESS**. The 90% threshold is unchanged, and all four planned improvements are complete.
 
 ## Course scope
 

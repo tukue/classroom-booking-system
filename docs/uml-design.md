@@ -96,6 +96,11 @@ classDiagram
         +run() void
     }
     class ConsoleView
+    class BookingTimeFormat {
+        <<utility>>
+        ~parse(String) OffsetDateTime
+        ~format(OffsetDateTime) String
+    }
     class BookingController {
         +createBooking(String, String, String, String, String, String, int, String, boolean, String) Booking
     }
@@ -171,6 +176,9 @@ classDiagram
     ConsoleMenu --> RoomSearchController
     ConsoleMenu --> BookingScheduleController
     BookingController --> BookingService
+    BookingController --> BookingTimeFormat
+    RoomSearchController --> BookingTimeFormat
+    ConsoleView --> BookingTimeFormat
     RoomSearchController --> RoomSearchService
     BookingScheduleController --> BookingScheduleService
     BookingService --> BookingRepository
@@ -236,11 +244,17 @@ Input and persistence failures return through the console error handler. Failed 
 3. The service reads its injected `Clock` and calls the matching repository method: `findAllUpcoming`, `findUpcomingByClassroom`, or `findUpcomingByCustomer`.
 4. The shared JDBC helper executes `WHERE starts_at >= ?` plus a bound classroom/customer predicate for scoped requests. Only matching rows cross the database boundary. Bookings starting exactly at the cutoff are included; in-progress bookings are excluded once their start is before the cutoff.
 5. The service rechecks the inclusive start cutoff with `Stream.filter`, sorts by start **instant** and then booking UUID text with `Stream.sorted`, and returns an unmodifiable list with `Stream.toList`. This retains the requested Java filtering/sorting example without fetching unrelated scope data.
-6. The view displays the ordered bookings in UTC.
+6. The view displays the ordered bookings in Swedish local time as `YYYY-MM-DD HH:MM`, without seconds.
 
 Queries do not load past bookings or depend on database row ordering. Scoped queries use the existing `(classroom_id, starts_at)` and `(customer_id, starts_at)` indexes where appropriate; a `starts_at` index also supports the all-upcoming cutoff query. The full-system action still returns every upcoming booking, including bookings more than a year away. Pagination could be introduced as a separate feature for a much larger dataset; this change does not silently truncate the required schedule view.
 
 Room search separately uses streams to filter classroom capacity, equipment inclusion, accessibility, and the absence of conflicting bookings, then sorts rooms by name. Equipment uses sets; query results use lists.
+
+## Console time format
+
+Booking and search inputs use `YYYY-MM-DD HH:MM` in `Europe/Stockholm`. `BookingTimeFormat` is a shared console adapter: both controllers use its strict parser, and `ConsoleView` uses its formatter. It converts valid local input to `OffsetDateTime`, selecting the applicable winter/summer offset, and converts stored instants back to Swedish local time for display. No database migration is needed.
+
+Invalid calendar dates, seconds, and explicit offsets are rejected. When clocks move forward, some local times do not exist; when they move back, some occur twice. Because minute-only input cannot distinguish those repeated instants, the parser rejects both cases with an explanatory message instead of silently shifting or choosing an offset. Valid times on either side of the transition retain their actual elapsed duration. Existing stored sub-minute precision is preserved internally; console output shows minutes.
 
 ## SQL/JDBC and business rules
 

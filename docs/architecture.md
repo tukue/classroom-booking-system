@@ -107,6 +107,10 @@ flowchart TB
 - **KISS:** use a small console MVC, a few domain/services/repositories, and only the tables required by the supplied scope. Avoid adding authentication, web controllers, recurring bookings, cancellation workflows, or other unrequested features.
 - **Singleton:** use one `DatabaseManager` instance as the JDBC connection factory/configuration holder. It creates a fresh `Connection` per unit of work; never share a live JDBC `Connection` as a singleton. Obtain it once during application startup and pass it into JDBC repositories.
 
+### Console time conversion
+
+`BookingTimeFormat` keeps input/display formatting in the presentation layer. Booking and search controllers parse Swedish local `YYYY-MM-DD HH:MM` input without seconds or offsets; the view formats stored instants the same way. The adapter uses `Europe/Stockholm` rules and rejects invalid or ambiguous local times around daylight-saving transitions. Services and JDBC continue to use `OffsetDateTime`/`TIMESTAMPTZ`; no schema or stored-data conversion is required.
+
 ### Schedule queries
 
 `BookingScheduleService` reads an injected clock and calls the matching all-upcoming, classroom, or customer method on `BookingScheduleRepository`. A single `JdbcBookingRepository` implements both booking and schedule ports. Its shared query helper binds the cutoff and optional classroom/customer ID, so scoped requests do not retrieve unrelated bookings. Streams recheck the inclusive cutoff and sort by start instant, with booking UUID text as a stable tie-breaker. Controllers delegate to services. Existing composite indexes support scoped lookups; a `starts_at` index supports the full-system cutoff query. The all-upcoming view intentionally includes every future reservation, without an arbitrary date limit. See the [current UML](uml-design.md) for signatures and flows.

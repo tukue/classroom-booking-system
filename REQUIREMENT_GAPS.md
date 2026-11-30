@@ -31,7 +31,7 @@ This assessment does not automatically mark the original submission checklist co
 
 ## Verification
 
-Latest clean PostgreSQL verification on 2026-11-30: **58 tests passed, zero failures/errors/skips, 90.29% line coverage (883/978 lines), BUILD SUCCESS**. The 90% gate remains unchanged. GAP-01 through GAP-04 are complete.
+Latest clean PostgreSQL verification on 2026-11-30: **63 tests passed, zero failures/errors/skips, 90.59% line coverage (895/988 lines), BUILD SUCCESS**. The 90% gate remains unchanged. GAP-01 through GAP-04 are complete.
 
 Run `bash scripts/verify-db.sh` for a clean build with all PostgreSQL integration tests and the unchanged 90% coverage gate. Service tests cover stream processing; database tests exercise persisted schedule scope, ordering, and inclusive/exclusive cutoff boundaries.
 
