@@ -148,6 +148,8 @@ classDiagram
     class BookingScheduleRepository {
         <<interface>>
         +findAllUpcoming(OffsetDateTime) List~Booking~
+        +findUpcomingByClassroom(UUID, OffsetDateTime) List~Booking~
+        +findUpcomingByCustomer(UUID, OffsetDateTime) List~Booking~
     }
     class BookingAvailabilityRepository {
         <<interface>>
@@ -187,7 +189,7 @@ classDiagram
     JdbcClassroomRepository ..|> ClassroomRepository
 ```
 
-`BookingRepository` and `BookingScheduleRepository` are separate ports. A single `JdbcBookingRepository` implements both, sharing its row mapping and query helper. It has one upcoming-booking SQL query. `BookingScheduleService` owns classroom/customer filtering and chronological ordering with streams; controllers delegate to that service.
+`BookingRepository` and `BookingScheduleRepository` are separate ports. A single `JdbcBookingRepository` implements both, sharing its row mapping and query helper. Its shared upcoming-query helper binds the cutoff and optional scope ID. Classroom/customer filters execute in PostgreSQL before rows are transferred. `BookingScheduleService` owns the clock, inclusive cutoff validation, and chronological ordering with streams; controllers delegate to that service.
 
 ## Booking creation flow
 
@@ -231,12 +233,12 @@ Input and persistence failures return through the console error handler. Failed 
 
 1. The menu selects all bookings, a classroom, or a customer.
 2. `BookingScheduleController` delegates to `BookingScheduleService`.
-3. The service reads its injected `Clock` and passes the cutoff to `BookingScheduleRepository.findAllUpcoming`.
-4. JDBC executes `WHERE starts_at >= ?`, returning only future starts, including bookings starting exactly at the cutoff. In-progress bookings are excluded once their start is before the cutoff.
-5. The service applies a scope predicate with `Stream.filter`, sorts by start **instant** and then booking UUID text with `Stream.sorted`, and returns an unmodifiable list with `Stream.toList`.
+3. The service reads its injected `Clock` and calls the matching repository method: `findAllUpcoming`, `findUpcomingByClassroom`, or `findUpcomingByCustomer`.
+4. The shared JDBC helper executes `WHERE starts_at >= ?` plus a bound classroom/customer predicate for scoped requests. Only matching rows cross the database boundary. Bookings starting exactly at the cutoff are included; in-progress bookings are excluded once their start is before the cutoff.
+5. The service rechecks the inclusive start cutoff with `Stream.filter`, sorts by start **instant** and then booking UUID text with `Stream.sorted`, and returns an unmodifiable list with `Stream.toList`. This retains the requested Java filtering/sorting example without fetching unrelated scope data.
 6. The view displays the ordered bookings in UTC.
 
-The query does not load past bookings or depend on database row ordering. For this small course project, all upcoming rows are retrieved once per schedule request, and scope selection happens in Java to demonstrate streams. A much larger dataset could benefit from pushing scope filtering back into SQL and adding pagination; neither is needed for the current assignment.
+Queries do not load past bookings or depend on database row ordering. Scoped queries use the existing `(classroom_id, starts_at)` and `(customer_id, starts_at)` indexes where appropriate; a `starts_at` index also supports the all-upcoming cutoff query. The full-system action still returns every upcoming booking, including bookings more than a year away. Pagination could be introduced as a separate feature for a much larger dataset; this change does not silently truncate the required schedule view.
 
 Room search separately uses streams to filter classroom capacity, equipment inclusion, accessibility, and the absence of conflicting bookings, then sorts rooms by name. Equipment uses sets; query results use lists.
 
@@ -252,4 +254,4 @@ JDBC implementations use prepared statements and try-with-resources. Booking wri
 
 ## Verification
 
-Run `bash scripts/verify-db.sh` with Java 25, Maven, Docker, and Docker Compose installed. It uses a disposable PostgreSQL database and runs the complete test suite with the unchanged 90% line-coverage gate. Service tests exercise scope filtering, mixed offsets, stable tie ordering, and empty results; integration tests exercise the cutoff boundary, persistence, constraints, and all three console schedule views.
+Run `bash scripts/verify-db.sh` with Java 25, Maven, Docker, and Docker Compose installed. It uses a disposable PostgreSQL database and runs the complete test suite with the unchanged 90% line-coverage gate. Service tests exercise scoped repository routing, stream cutoff filtering, mixed offsets, stable tie ordering, and empty results. Integration tests check repository-level scope isolation, cutoff boundaries, distant future bookings, persistence, constraints, and all three console schedule views.

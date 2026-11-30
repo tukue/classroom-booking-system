@@ -99,8 +99,29 @@ public final class JdbcBookingRepository implements BookingRepository, BookingSc
 
     @Override
     public List<Booking> findAllUpcoming(OffsetDateTime from) {
-        return query("SELECT " + BOOKING_COLUMNS + " FROM bookings WHERE starts_at >= ?",
-                statement -> statement.setObject(1, from));
+        return findUpcoming("", null, from);
+    }
+
+    @Override
+    public List<Booking> findUpcomingByClassroom(UUID classroomId, OffsetDateTime from) {
+        return findUpcoming(" AND classroom_id = ?", Objects.requireNonNull(classroomId), from);
+    }
+
+    @Override
+    public List<Booking> findUpcomingByCustomer(UUID customerId, OffsetDateTime from) {
+        return findUpcoming(" AND customer_id = ?", Objects.requireNonNull(customerId), from);
+    }
+
+    private List<Booking> findUpcoming(String scope, UUID id, OffsetDateTime from) {
+        Objects.requireNonNull(from, "from");
+        // Scope fragments are fixed internally; caller-provided values are bound parameters.
+        return query("SELECT " + BOOKING_COLUMNS + " FROM bookings WHERE starts_at >= ?" + scope,
+                statement -> {
+                    statement.setObject(1, from);
+                    if (id != null) {
+                        statement.setObject(2, id);
+                    }
+                });
     }
 
     private boolean hasOverlap(Connection connection, UUID classroomId,

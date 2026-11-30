@@ -28,7 +28,7 @@ Assessment date: 2026-11-30. Compared the current source with [PROJECT_REQUIREME
 | Prevent overlapping bookings | Implemented | Service/repository conflict checks plus the PostgreSQL exclusion constraint in `schema.sql`; adjacent intervals are allowed. |
 | View upcoming bookings for a classroom | Implemented | Menu option 8, `BookingScheduleController`, `BookingScheduleService`, and `JdbcBookingRepository`. |
 | View upcoming bookings for a customer | Implemented | Menu option 9 and the corresponding schedule query. |
-| View all upcoming bookings | Implemented | Menu option 10; SQL filters by start time; the schedule service filters scope and sorts chronologically with streams. |
+| View all upcoming bookings | Implemented | Menu option 10; SQL filters by start time; SQL selects time/scope; the schedule service validates the cutoff and sorts chronologically with streams. |
 | Persist and load data with SQL/JDBC | Implemented | Startup schema/seed initialization and JDBC repositories; customer/classroom operations demonstrate insert, update, delete, and retrieval. |
 | Console interaction | Implemented | `Main` wires all controllers into `ConsoleMenu` and `ConsoleView`. |
 
@@ -36,8 +36,8 @@ Assessment date: 2026-11-30. Compared the current source with [PROJECT_REQUIREME
 
 The High and Medium course improvements are implemented: isolated database verification, schedule streams, UML alignment, and consolidated schedule queries. See [requirement gaps](REQUIREMENT_GAPS.md) and the [improvement plan](IMPROVEMENTS.md) for evidence and the latest verification result.
 
-- **Schedule streams:** `BookingScheduleService` selects classroom/customer bookings with stream predicates and sorts by start instant, then booking ID for consistent ties. SQL retrieves only bookings starting at or after the current cutoff.
-- **One schedule query:** `JdbcBookingRepository` implements separate booking-write and schedule-read interfaces, sharing query execution and mapping. The duplicate schedule repository and scoped query implementations have been removed.
+- **Schedule streams:** `BookingScheduleService` rechecks the inclusive start cutoff with streams and sorts by start instant, then booking ID for consistent ties. SQL selects the classroom/customer scope before returning rows.
+- **Shared schedule query implementation:** `JdbcBookingRepository` implements separate booking-write and schedule-read interfaces, sharing query execution and mapping. All three read methods use one query helper; the duplicate schedule repository is removed. Scoped requests bind their classroom/customer ID in SQL, and the full-system view includes every future booking.
 - **Current UML:** [Domain and service diagrams](docs/uml-design.md) and the [architecture](docs/architecture.md) now reflect the sealed customer interface, records, `OffsetDateTime`, and service/controller responsibilities.
 - **Course scope:** the 20-room demonstration inventory remains appropriate for this project. A broader class-comment review is deferred; this does not change the original assignment expectations.
 
@@ -91,7 +91,7 @@ docker compose down
 
 ## Tests and coverage
 
-Latest full verification (2026-11-30, after the schedule refactor): **57 tests passed, zero failures/errors/skips, 90.19% line coverage (873/968 lines), BUILD SUCCESS**. The 90% threshold is unchanged.
+Latest full verification (2026-11-30, after scoped-query review fixes): **58 tests passed, zero failures/errors/skips, 90.29% line coverage (883/978 lines), BUILD SUCCESS**. The 90% threshold is unchanged.
 
 For a full local verification with Java 25, Maven, Docker, and Docker Compose installed:
 

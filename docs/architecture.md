@@ -109,7 +109,7 @@ flowchart TB
 
 ### Schedule queries
 
-`BookingScheduleService` reads an injected clock and requests upcoming rows from the narrow `BookingScheduleRepository` interface. A single `JdbcBookingRepository` implements both the booking and schedule ports and supplies one `WHERE starts_at >= ?` query. Streams filter results by classroom/customer and sort by start instant, with booking UUID text as a stable tie-breaker. Controllers delegate to services. For this small course project, scope filtering operates on the upcoming result set in memory; past bookings stay in PostgreSQL. See the [current UML](uml-design.md) for class signatures and flows.
+`BookingScheduleService` reads an injected clock and calls the matching all-upcoming, classroom, or customer method on `BookingScheduleRepository`. A single `JdbcBookingRepository` implements both booking and schedule ports. Its shared query helper binds the cutoff and optional classroom/customer ID, so scoped requests do not retrieve unrelated bookings. Streams recheck the inclusive cutoff and sort by start instant, with booking UUID text as a stable tie-breaker. Controllers delegate to services. Existing composite indexes support scoped lookups; a `starts_at` index supports the full-system cutoff query. The all-upcoming view intentionally includes every future reservation, without an arbitrary date limit. See the [current UML](uml-design.md) for signatures and flows.
 
 ### Request flow
 

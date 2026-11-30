@@ -309,7 +309,7 @@ class DatabaseIntegrationTest {
                         tomorrow.plusMinutes(30), tomorrow.plusHours(1));
                 insertBooking(connection, past, customer, bookingUser, room, cutoff.minusDays(1), cutoff.minusHours(1));
                 insertBooking(connection, unrelated, otherCustomer, bookingUser, otherRoom,
-                        tomorrow.plusHours(3), tomorrow.plusHours(4));
+                        tomorrow.plusYears(2), tomorrow.plusYears(2).plusHours(1));
 
                 var repository = new JdbcBookingRepository(database);
                 var schedule = new BookingScheduleService(repository, Clock.fixed(tomorrow.toInstant(), ZoneOffset.UTC));
@@ -322,6 +322,15 @@ class DatabaseIntegrationTest {
                 List<UUID> expected = List.of(roomFirst, customerFirst, roomLast, unrelated);
                 assertEquals(expected, schedule.allUpcoming().stream()
                         .filter(booking -> booking.bookingUserId().equals(bookingUser)).map(Booking::id).toList());
+                // Assert the repository itself returns only matching rows, before service processing.
+                assertEquals(Set.of(roomFirst, roomLast), Set.copyOf(repository
+                        .findUpcomingByClassroom(room, tomorrow).stream().map(Booking::id).toList()));
+                assertEquals(Set.of(customerFirst, roomLast), Set.copyOf(repository
+                        .findUpcomingByCustomer(customer, tomorrow).stream().map(Booking::id).toList()));
+                assertEquals(List.of(), repository.findUpcomingByClassroom(UUID.randomUUID(), tomorrow));
+                assertEquals(List.of(), repository.findUpcomingByCustomer(UUID.randomUUID(), tomorrow));
+                // The full-system view still includes a reservation more than one year away.
+                assertTrue(schedule.allUpcoming().stream().anyMatch(booking -> booking.id().equals(unrelated)));
                 // Include starts exactly at the cutoff; exclude them immediately after it.
                 assertTrue(repository.findAllUpcoming(tomorrow).stream()
                         .anyMatch(booking -> booking.id().equals(roomFirst)));

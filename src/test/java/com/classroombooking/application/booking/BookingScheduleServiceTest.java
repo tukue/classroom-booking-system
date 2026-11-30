@@ -25,16 +25,13 @@ class BookingScheduleServiceTest {
         Booking tieLast = booking(2, ROOM, CUSTOMER, "2026-12-01T11:00:00+02:00");
         Booking tieFirst = booking(1, ROOM, CUSTOMER, "2026-12-01T09:00:00Z");
         List<Booking> unordered = new ArrayList<>(List.of(later, tieLast, tieFirst));
-        List<OffsetDateTime> cutoffs = new ArrayList<>();
-        BookingScheduleService service = service(from -> {
-            cutoffs.add(from);
-            return unordered;
-        });
+        MemorySchedule repository = new MemorySchedule(unordered);
+        BookingScheduleService service = service(repository);
 
         List<Booking> result = service.allUpcoming();
 
         assertEquals(List.of(tieFirst, tieLast, later), result);
-        assertEquals(List.of(NOW), cutoffs);
+        assertEquals(List.of(NOW), repository.cutoffs);
         assertEquals(List.of(later, tieLast, tieFirst), unordered);
         assertThrows(UnsupportedOperationException.class, () -> result.add(later));
     }
@@ -45,10 +42,13 @@ class BookingScheduleServiceTest {
         Booking customerOnly = booking(2, UUID.randomUUID(), CUSTOMER, "2026-12-01T09:30:00Z");
         Booking both = booking(3, ROOM, CUSTOMER, "2026-12-01T12:00:00Z");
         Booking unrelated = booking(4, UUID.randomUUID(), UUID.randomUUID(), "2026-12-01T10:00:00Z");
-        BookingScheduleService service = service(from -> List.of(both, unrelated, customerOnly, roomOnly));
+        MemorySchedule repository = new MemorySchedule(List.of(both, unrelated, customerOnly, roomOnly));
+        BookingScheduleService service = service(repository);
 
         assertEquals(List.of(roomOnly, both), service.upcomingByClassroom(ROOM));
         assertEquals(List.of(customerOnly, both), service.upcomingByCustomer(CUSTOMER));
+        assertEquals(List.of("classroom:" + ROOM, "customer:" + CUSTOMER), repository.calls);
+        assertEquals(List.of(NOW, NOW), repository.cutoffs);
         assertEquals(List.of(), service.upcomingByClassroom(UUID.randomUUID()));
         assertEquals(List.of(), service.upcomingByCustomer(UUID.randomUUID()));
         assertThrows(NullPointerException.class, () -> service.upcomingByClassroom(null));
@@ -57,11 +57,54 @@ class BookingScheduleServiceTest {
 
     @Test
     void returnsEmptySchedulesWhenThereAreNoUpcomingBookings() {
-        BookingScheduleService service = service(from -> List.of());
+        BookingScheduleService service = service(new MemorySchedule(List.of()));
 
         assertEquals(List.of(), service.allUpcoming());
         assertEquals(List.of(), service.upcomingByClassroom(ROOM));
         assertEquals(List.of(), service.upcomingByCustomer(CUSTOMER));
+    }
+
+    @Test
+    void enforcesInclusiveCutoffWithStreamsForAllAndScopedResults() {
+        Booking justBefore = booking(1, ROOM, CUSTOMER, "2026-12-01T08:59:59.999999Z");
+        Booking atCutoff = booking(2, ROOM, CUSTOMER, "2026-12-01T10:00:00+01:00");
+        BookingScheduleService service = service(new MemorySchedule(List.of(justBefore, atCutoff)));
+
+        assertEquals(List.of(atCutoff), service.allUpcoming());
+        assertEquals(List.of(atCutoff), service.upcomingByClassroom(ROOM));
+        assertEquals(List.of(atCutoff), service.upcomingByCustomer(CUSTOMER));
+    }
+
+    /** Returns deliberately unordered candidates so the service must enforce its cutoff/order. */
+    private static final class MemorySchedule implements BookingScheduleRepository {
+        private final List<Booking> rows;
+        private final List<String> calls = new ArrayList<>();
+        private final List<OffsetDateTime> cutoffs = new ArrayList<>();
+
+        private MemorySchedule(List<Booking> rows) {
+            this.rows = rows;
+        }
+
+        @Override
+        public List<Booking> findAllUpcoming(OffsetDateTime from) {
+            calls.add("all");
+            cutoffs.add(from);
+            return rows;
+        }
+
+        @Override
+        public List<Booking> findUpcomingByClassroom(UUID classroomId, OffsetDateTime from) {
+            calls.add("classroom:" + classroomId);
+            cutoffs.add(from);
+            return rows.stream().filter(booking -> booking.classroomId().equals(classroomId)).toList();
+        }
+
+        @Override
+        public List<Booking> findUpcomingByCustomer(UUID customerId, OffsetDateTime from) {
+            calls.add("customer:" + customerId);
+            cutoffs.add(from);
+            return rows.stream().filter(booking -> booking.customerId().equals(customerId)).toList();
+        }
     }
 
     private BookingScheduleService service(BookingScheduleRepository repository) {
