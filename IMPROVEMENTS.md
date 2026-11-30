@@ -27,6 +27,8 @@ Latest verification after the Europe/Stockholm local-time refactor: **63 tests p
 
 ## Course scope
 
+The time-format usability follow-up aligns valid test fixtures and documented examples with minute precision. Console input and schedule display use `YYYY-MM-DD HH:MM` in `Europe/Stockholm`; timezone-aware storage and second/sub-second boundary coverage remain intact. This is a presentation improvement, not a new assignment requirement.
+
 Demonstration room data is suitable for this course project when clearly labeled. Replacing it with real facility data and a broader class-comment review are outside this active improvement plan. This prioritization does not change the original assignment requirements.
 
 Cancellation, rescheduling, recurring bookings, authentication, console customer editing/deletion, and equipment-catalog editing are optional scope extensions. Their absence does not leave a supplied functional requirement unimplemented. Confirm a new requirement before prioritizing them over the work above.

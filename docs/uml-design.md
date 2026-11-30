@@ -269,3 +269,5 @@ JDBC implementations use prepared statements and try-with-resources. Booking wri
 ## Verification
 
 Run `bash scripts/verify-db.sh` with Java 25, Maven, Docker, and Docker Compose installed. It uses a disposable PostgreSQL database and runs the complete test suite with the unchanged 90% line-coverage gate. Service tests exercise scoped repository routing, stream cutoff filtering, mixed offsets, stable tie ordering, and empty results. Integration tests check repository-level scope isolation, cutoff boundaries, distant future bookings, persistence, constraints, and all three console schedule views.
+
+Valid test fixtures use minute precision without seconds: console input follows `YYYY-MM-DD HH:MM`, while domain/JDBC fixtures retain their timezone offset. Console tests also check the `Europe/Stockholm` input prompts. Deliberate second/sub-second values are limited to rejection, cutoff-boundary, and display-precision tests; database precision is preserved.

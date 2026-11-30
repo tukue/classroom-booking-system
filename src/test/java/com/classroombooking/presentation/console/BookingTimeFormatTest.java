@@ -12,15 +12,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class BookingTimeFormatTest {
     @Test
     void parsesStockholmWinterAndSummerTimesWithoutSeconds() {
-        assertEquals(OffsetDateTime.parse("2026-12-01T09:00:00+01:00"),
+        assertEquals(OffsetDateTime.parse("2026-12-01T09:00+01:00"),
                 BookingTimeFormat.parse("2026-12-01 09:00"));
-        assertEquals(OffsetDateTime.parse("2026-07-01T09:30:00+02:00"),
+        assertEquals(OffsetDateTime.parse("2026-07-01T09:30+02:00"),
                 BookingTimeFormat.parse(" 2026-07-01 09:30 "));
     }
 
     @Test
     void acceptsValidLeapDaysAndRejectsInvalidDatesOrInputFormats() {
-        assertEquals(OffsetDateTime.parse("2028-02-29T09:00:00+01:00"),
+        assertEquals(OffsetDateTime.parse("2028-02-29T09:00+01:00"),
                 BookingTimeFormat.parse("2028-02-29 09:00"));
         for (String input : Arrays.asList(null, "", "2026-02-29 09:00", "2026-04-31 09:00",
                 "2026-12-01 24:00", "2026-12-01 09:60", "2026-12-01 09:00:00",
@@ -58,6 +58,6 @@ class BookingTimeFormatTest {
         assertEquals("2026-12-01 09:00",
                 BookingTimeFormat.format(OffsetDateTime.parse("2026-12-01T08:00:30Z")));
         assertEquals("2026-07-01 09:30",
-                BookingTimeFormat.format(OffsetDateTime.parse("2026-07-01T07:30:00Z")));
+                BookingTimeFormat.format(OffsetDateTime.parse("2026-07-01T07:30Z")));
     }
 }

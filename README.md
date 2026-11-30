@@ -120,6 +120,8 @@ The automated console test exercises customer registration, qualifying-room sele
 mvn test
 ```
 
+Valid console test inputs use `YYYY-MM-DD HH:MM`, for example `2026-12-01 09:00`, in `Europe/Stockholm`. Expected domain/database timestamps also omit seconds in their test literals but retain an offset, for example `2026-12-01T09:00+01:00`, because they represent stored instants. Explicit seconds remain only in tests for rejected console input, sub-minute cutoff boundaries, and minute-only display of existing precise timestamps.
+
 Database integration tests are skipped by default; `mvn test` alone does not verify PostgreSQL behavior. To use an already configured **development/test database** instead of the isolated runner, start PostgreSQL and load `.env`:
 
 ```bash
