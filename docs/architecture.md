@@ -10,11 +10,13 @@ flowchart TB
 
     subgraph Application[Java application]
         subgraph Presentation[View and Controller]
+            Menu[ConsoleMenu<br/>dispatches actions]
             View[ConsoleView<br/>prompts and output]
             CustomerController[CustomerController]
             ClassroomController[ClassroomController]
             BookingController[BookingController]
-            ScheduleController[ScheduleController]
+            RoomSearchController[RoomSearchController]
+            ScheduleController[BookingScheduleController]
         end
 
         subgraph Model[Model: domain and application services]
@@ -22,19 +24,23 @@ flowchart TB
             CustomerService[Customer service<br/>register company or individual]
             ClassroomService[Classroom service<br/>manage 20 classrooms]
             RoomSearch[Room search service<br/>availability and requirements]
-            BookingService[Booking service<br/>create booking and list upcoming]
+            BookingService[Booking service<br/>create booking]
+            ScheduleService[Booking schedule service<br/>filter and sort upcoming bookings]
         end
 
         subgraph Persistence[Persistence abstraction]
             CustomerRepo[CustomerRepository]
             ClassroomRepo[ClassroomRepository]
             BookingRepo[BookingRepository]
+            ScheduleRepo[BookingScheduleRepository]
+            AvailabilityRepo[BookingAvailabilityRepository]
         end
 
         subgraph JdbcLayer[JDBC implementations]
             JdbcCustomer[JdbcCustomerRepository]
             JdbcClassroom[JdbcClassroomRepository]
             JdbcBooking[JdbcBookingRepository]
+            JdbcAvailability[JdbcBookingAvailabilityRepository]
             DatabaseManager[DatabaseManager singleton<br/>creates JDBC connections]
         end
     end
@@ -47,17 +53,19 @@ flowchart TB
         Supabase[(Supabase managed PostgreSQL)]
     end
 
-    Operator --> View
-    View --> CustomerController
-    View --> ClassroomController
-    View --> BookingController
-    View --> ScheduleController
+    Operator --> Menu
+    Menu --> View
+    Menu --> CustomerController
+    Menu --> ClassroomController
+    Menu --> BookingController
+    Menu --> RoomSearchController
+    Menu --> ScheduleController
 
     CustomerController --> CustomerService
     ClassroomController --> ClassroomService
     BookingController --> BookingService
-    BookingController --> RoomSearch
-    ScheduleController --> BookingService
+    RoomSearchController --> RoomSearch
+    ScheduleController --> ScheduleService
 
     CustomerService --> Domain
     ClassroomService --> Domain
@@ -67,17 +75,21 @@ flowchart TB
     CustomerService --> CustomerRepo
     ClassroomService --> ClassroomRepo
     RoomSearch --> ClassroomRepo
-    RoomSearch --> BookingRepo
+    RoomSearch --> AvailabilityRepo
     BookingService --> CustomerRepo
     BookingService --> ClassroomRepo
     BookingService --> BookingRepo
+    ScheduleService --> ScheduleRepo
 
     CustomerRepo -. implemented by .-> JdbcCustomer
     ClassroomRepo -. implemented by .-> JdbcClassroom
     BookingRepo -. implemented by .-> JdbcBooking
+    ScheduleRepo -. implemented by .-> JdbcBooking
+    AvailabilityRepo -. implemented by .-> JdbcAvailability
     JdbcCustomer --> DatabaseManager
     JdbcClassroom --> DatabaseManager
     JdbcBooking --> DatabaseManager
+    JdbcAvailability --> DatabaseManager
     DatabaseManager --> DB
     DatabaseManager -. JDBC_URL override .-> Supabase
 ```
@@ -94,6 +106,10 @@ flowchart TB
 - **SOLID:** **Single responsibility** keeps console controllers, application services, domain objects, and JDBC repositories focused. **Open/closed** keeps customer-specific behavior behind the `Customer` abstraction instead of spreading type checks across services. **Liskov substitution** requires both customer subtypes to work wherever a `Customer` is expected. **Interface segregation** keeps customer, classroom, and booking persistence contracts separate. **Dependency inversion** makes services depend on repository interfaces, with JDBC implementations supplied at startup.
 - **KISS:** use a small console MVC, a few domain/services/repositories, and only the tables required by the supplied scope. Avoid adding authentication, web controllers, recurring bookings, cancellation workflows, or other unrequested features.
 - **Singleton:** use one `DatabaseManager` instance as the JDBC connection factory/configuration holder. It creates a fresh `Connection` per unit of work; never share a live JDBC `Connection` as a singleton. Obtain it once during application startup and pass it into JDBC repositories.
+
+### Schedule queries
+
+`BookingScheduleService` reads an injected clock and requests upcoming rows from the narrow `BookingScheduleRepository` interface. A single `JdbcBookingRepository` implements both the booking and schedule ports and supplies one `WHERE starts_at >= ?` query. Streams filter results by classroom/customer and sort by start instant, with booking UUID text as a stable tie-breaker. Controllers delegate to services. For this small course project, scope filtering operates on the upcoming result set in memory; past bookings stay in PostgreSQL. See the [current UML](uml-design.md) for class signatures and flows.
 
 ### Request flow
 
@@ -112,10 +128,6 @@ erDiagram
         varchar display_name
         varchar email
         varchar phone
-        varchar company_name
-        varchar registration_number
-        varchar first_name
-        varchar last_name
     }
 
     BOOKING_USERS {

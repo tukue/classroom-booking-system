@@ -5,9 +5,9 @@ Based on the requirements assessment dated 2026-11-30. All 11 functional require
 | Priority | Improvement | Why it helps | Completion check |
 | --- | --- | --- | --- |
 | High — complete | Run the full PostgreSQL integration suite and check coverage | All 13 database tests now run successfully, providing evidence for persistence, constraints, and schedule queries. Full-suite coverage is 90.17%, above the 90% target. | Met by `bash scripts/verify-db.sh`: 54 tests passed, zero skipped, and the unchanged 90% coverage gate passed. |
-| Medium | Use streams/lambdas for upcoming-booking filtering and sorting | Schedules already work through SQL. Adding appropriate streams/lambdas will make the requested Java skills visible in this use case. | Production schedule processing demonstrates the required streams/lambdas; tests confirm classroom/customer scope, chronological order, and exclusion of past bookings. Preserve efficient SQL retrieval. |
-| Medium | Align the detailed UML with the code | Bringing the diagram up to date will help the examiner follow the implemented customer types, equipment model, time handling, and responsibilities. | Update `docs/uml-design.md` to reflect the sealed customer interface, records, `OffsetDateTime`, actual method signatures, and schedule components; remove obsolete open decisions. |
-| Medium | Consolidate duplicate schedule repository queries | Keeping one implementation will make the schedule code easier to explain, test, and maintain. No current functional failure was found. | Choose one production schedule query path, update callers/tests, and remove redundant methods while preserving all three schedule views. |
+| Medium — complete | Use streams/lambdas for upcoming-booking filtering and sorting | The schedule service now demonstrates stream predicates and chronological sorting while SQL excludes past bookings. | Production schedule processing demonstrates the required streams/lambdas; tests confirm classroom/customer scope, chronological order, and exclusion of past bookings. Preserve efficient SQL retrieval. |
+| Medium — complete | Align the detailed UML with the code | Bringing the diagram up to date will help the examiner follow the implemented customer types, equipment model, time handling, and responsibilities. | Met: domain/service diagrams and architecture reflect the current types, signatures, and schedule components; obsolete design decisions were removed. |
+| Medium — complete | Consolidate duplicate schedule repository queries | Keeping one implementation will make the schedule code easier to explain, test, and maintain. No current functional failure was found. | Met: one upcoming query and shared mapping in `JdbcBookingRepository`; service filtering replaces duplicate scope queries; all three views pass integration tests. |
 
 ## Database verification — completed
 
@@ -19,7 +19,9 @@ bash scripts/verify-db.sh
 
 The runner creates a temporary PostgreSQL 17 database, generates its password, selects an available localhost port, waits for readiness, and runs `mvn -Ddb.integration=true clean verify`. It removes the test container and its data afterward. It does not require `.env` or use the development database.
 
-Verified on 2026-11-30: **54 tests passed, zero failures/errors/skips, 90.17% line coverage (890/987 lines), BUILD SUCCESS**. The high-priority improvement is complete. The original 13 skipped integration tests all ran successfully; no extra tests or coverage-threshold changes were needed. The three Medium improvements remain open.
+Initial database baseline on 2026-11-30: **54 tests passed, zero failures/errors/skips, 90.17% line coverage (890/987 lines), BUILD SUCCESS**. The high-priority improvement is complete. The original 13 skipped integration tests all ran successfully; no extra tests or coverage-threshold changes were needed. The three Medium improvements are now implemented: schedule streams, one schedule query path, and current UML/architecture diagrams. See [requirement gaps](REQUIREMENT_GAPS.md) for evidence and the latest verification result.
+
+Latest verification after the Medium improvements: **57 tests passed, zero failures/errors/skips, 90.19% line coverage (873/968 lines), BUILD SUCCESS**. The 90% threshold is unchanged, and all four planned improvements are complete.
 
 ## Course scope
 

@@ -26,21 +26,20 @@ Assessment date: 2026-11-30. Compared the current source with [PROJECT_REQUIREME
 | Create bookings linked to a customer and booking user | Implemented | `BookingController`, `BookingService`, and `JdbcBookingRepository` validate room fit and persist the associations transactionally. |
 | Optional booking comments | Implemented | The console accepts comments and `JdbcBookingRepository` saves them in `bookings.comments`. |
 | Prevent overlapping bookings | Implemented | Service/repository conflict checks plus the PostgreSQL exclusion constraint in `schema.sql`; adjacent intervals are allowed. |
-| View upcoming bookings for a classroom | Implemented | Menu option 8, `BookingScheduleController`, and `JdbcBookingScheduleRepository`. |
+| View upcoming bookings for a classroom | Implemented | Menu option 8, `BookingScheduleController`, `BookingScheduleService`, and `JdbcBookingRepository`. |
 | View upcoming bookings for a customer | Implemented | Menu option 9 and the corresponding schedule query. |
-| View all upcoming bookings | Implemented | Menu option 10; schedule queries filter by start time and order chronologically. |
+| View all upcoming bookings | Implemented | Menu option 10; SQL filters by start time; the schedule service filters scope and sorts chronologically with streams. |
 | Persist and load data with SQL/JDBC | Implemented | Startup schema/seed initialization and JDBC repositories; customer/classroom operations demonstrate insert, update, delete, and retrieval. |
 | Console interaction | Implemented | `Main` wires all controllers into `ConsoleMenu` and `ConsoleView`. |
 
 ### Remaining gaps and submission work
 
-For this course project, **High** priority database verification is complete. The remaining active plan covers **Medium** priority schedule streams, UML alignment, and duplicate-query cleanup. All required features have source implementations; these improvements help verify and present that work. See [requirement gaps](REQUIREMENT_GAPS.md) and the [improvement plan](IMPROVEMENTS.md). Inventory replacement and a broader comment review are outside the active plan; the assessment observations below remain for transparency.
+The High and Medium course improvements are implemented: isolated database verification, schedule streams, UML alignment, and consolidated schedule queries. See [requirement gaps](REQUIREMENT_GAPS.md) and the [improvement plan](IMPROVEMENTS.md) for evidence and the latest verification result.
 
-- **Database verification — complete.** On 2026-11-30, `bash scripts/verify-db.sh` passed a clean build against an isolated PostgreSQL 17 database: **54 tests passed, zero skipped, and 90.17% line coverage (890/987 lines)**. The configured 90% gate passed without changes to tests, production code, or the threshold. The earlier database-disabled run reached 43%; it did not represent full-suite coverage.
-- **Streams for booking schedules — partial technical compliance.** Room search uses collections, streams, and lambdas. Production schedule filtering/sorting uses SQL `WHERE` and `ORDER BY`, rather than Java streams as requested under collections and functional programming. Schedule behavior exists; the specified Java technique is missing for this use case.
-- **Detailed UML — partial documentation compliance.** The core diagram below reflects the current domain, but [docs/uml-design.md](docs/uml-design.md) still describes an abstract customer class, equipment enum, `LocalDateTime`, and service/repository methods that differ from the implementation. Update that document to match the sealed `Customer` interface, equipment records, `OffsetDateTime`, and separate schedule components. Its extra customer fields and equipment values are design drift, not requirements from the scenario.
-- **Facility inventory — awaiting verified data.** The schema seeds 20 demonstration rooms and two equipment types. Verified facility names, capacities, equipment, and accessibility data have not been supplied. Classroom creation/deletion is supported; the scenario does not explicitly require enforcing exactly 20 records.
-- **Code-quality cleanup — partial.** Upcoming-booking queries are duplicated across `BookingRepository`/`JdbcBookingRepository` and `BookingScheduleRepository`/`JdbcBookingScheduleRepository`; the running console uses the latter. Consolidate the unused production path to satisfy the requirement to avoid unnecessary methods. Some service/repository classes also lack the requested class-purpose comments.
+- **Schedule streams:** `BookingScheduleService` selects classroom/customer bookings with stream predicates and sorts by start instant, then booking ID for consistent ties. SQL retrieves only bookings starting at or after the current cutoff.
+- **One schedule query:** `JdbcBookingRepository` implements separate booking-write and schedule-read interfaces, sharing query execution and mapping. The duplicate schedule repository and scoped query implementations have been removed.
+- **Current UML:** [Domain and service diagrams](docs/uml-design.md) and the [architecture](docs/architecture.md) now reflect the sealed customer interface, records, `OffsetDateTime`, and service/controller responsibilities.
+- **Course scope:** the 20-room demonstration inventory remains appropriate for this project. A broader class-comment review is deferred; this does not change the original assignment expectations.
 
 OOP abstractions, immutable domain records, repository interfaces, exception-based validation/persistence errors, and JDBC resource management are present. Git history contains focused feature commits and feature-branch merges into `main`, including customer registration, classroom management, room search, booking creation, and schedule views.
 
@@ -91,6 +90,8 @@ docker compose down
 ```
 
 ## Tests and coverage
+
+Latest full verification (2026-11-30, after the schedule refactor): **57 tests passed, zero failures/errors/skips, 90.19% line coverage (873/968 lines), BUILD SUCCESS**. The 90% threshold is unchanged.
 
 For a full local verification with Java 25, Maven, Docker, and Docker Compose installed:
 
@@ -174,7 +175,7 @@ classDiagram
     Classroom "1" <-- "0..*" Booking : reserved
 ```
 
-The original detailed design, including services, repository abstractions, and the console booking flow, is in [docs/uml-design.md](docs/uml-design.md). It needs the updates identified in the implementation assessment above.
+The detailed implementation diagrams, including services, repository abstractions, booking creation, and schedule processing, are in [docs/uml-design.md](docs/uml-design.md).
 
 ## Git workflow
 
