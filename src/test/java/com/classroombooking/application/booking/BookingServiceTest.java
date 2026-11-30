@@ -220,22 +220,6 @@ class BookingServiceTest {
                     && booking.overlaps(start, end)).toList();
         }
 
-        @Override
-        public List<Booking> findUpcomingByClassroom(UUID classroomId, OffsetDateTime from) {
-            return bookings.stream().filter(booking -> booking.classroomId().equals(classroomId)
-                    && !booking.startsAt().isBefore(from)).toList();
-        }
-
-        @Override
-        public List<Booking> findUpcomingByCustomer(UUID customerId, OffsetDateTime from) {
-            return bookings.stream().filter(booking -> booking.customerId().equals(customerId)
-                    && !booking.startsAt().isBefore(from)).toList();
-        }
-
-        @Override
-        public List<Booking> findAllUpcoming(OffsetDateTime from) {
-            return bookings.stream().filter(booking -> !booking.startsAt().isBefore(from)).toList();
-        }
 
         private List<Booking> findAll() {
             return List.copyOf(bookings);

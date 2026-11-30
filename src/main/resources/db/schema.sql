@@ -80,3 +80,7 @@ CREATE INDEX IF NOT EXISTS bookings_customer_starts_at_idx
 
 CREATE INDEX IF NOT EXISTS bookings_classroom_starts_at_idx
     ON bookings (classroom_id, starts_at);
+
+-- Supports the all-upcoming cutoff query independently of classroom/customer scope.
+CREATE INDEX IF NOT EXISTS bookings_starts_at_idx
+    ON bookings (starts_at);

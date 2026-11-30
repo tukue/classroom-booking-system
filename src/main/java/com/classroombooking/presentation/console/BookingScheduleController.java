@@ -1,32 +1,29 @@
 package com.classroombooking.presentation.console;
 
 import com.classroombooking.domain.model.Booking;
-import com.classroombooking.domain.repository.BookingScheduleRepository;
+import com.classroombooking.application.booking.BookingScheduleService;
 
-import java.time.Clock;
-import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /** Coordinates read-only booking schedule requests from the console. */
 public final class BookingScheduleController {
-    private final BookingScheduleRepository bookings;
-    private final Clock clock;
+    private final BookingScheduleService schedules;
 
-    public BookingScheduleController(BookingScheduleRepository bookings, Clock clock) {
-        this.bookings = bookings;
-        this.clock = clock;
+    public BookingScheduleController(BookingScheduleService schedules) {
+        this.schedules = Objects.requireNonNull(schedules);
     }
 
     public List<Booking> allUpcoming() {
-        return bookings.findAllUpcoming(OffsetDateTime.now(clock));
+        return schedules.allUpcoming();
     }
 
     public List<Booking> upcomingByClassroom(UUID classroomId) {
-        return bookings.findUpcomingByClassroom(classroomId, OffsetDateTime.now(clock));
+        return schedules.upcomingByClassroom(classroomId);
     }
 
     public List<Booking> upcomingByCustomer(UUID customerId) {
-        return bookings.findUpcomingByCustomer(customerId, OffsetDateTime.now(clock));
+        return schedules.upcomingByCustomer(customerId);
     }
 }

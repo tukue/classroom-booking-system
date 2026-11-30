@@ -1,149 +1,128 @@
 # Classroom Booking System — Requirements and UML Design
 
-This design reflects only the supplied facility-management requirements: manage 20 training classrooms, register company and individual customers, search and book rooms through a console, and persist data in a SQL database using JDBC.
+This document describes the implemented Java 25 console application. PostgreSQL 17 stores the data through JDBC. The scope is customer registration, classroom management, availability search, booking creation, and upcoming schedules. The starter inventory contains 20 demonstration classrooms.
 
-## Scope
+## Domain class diagram
 
-The system manages the facility's 20 classrooms, external company and individual customers, booking users, and room bookings. It supports searching for available classrooms using date/time, capacity, equipment, and accessibility requirements. It has a console menu and SQL/JDBC persistence. Optional comments are stored on bookings. No other booking policies or features are assumed.
-
-## System components
-
-```mermaid
-flowchart LR
-    Operator[Console user]
-    Menu[Console menu]
-    BookingService[Booking service]
-    RoomService[Room search service]
-    CustomerService[Customer service]
-    BookingRepo[Booking repository]
-    RoomRepo[Classroom repository]
-    CustomerRepo[Customer repository]
-    JDBC[JDBC implementations]
-    Database[(SQL database)]
-
-    Operator --> Menu
-    Menu --> BookingService
-    Menu --> RoomService
-    Menu --> CustomerService
-    BookingService --> BookingRepo
-    BookingService --> RoomRepo
-    BookingService --> CustomerRepo
-    RoomService --> RoomRepo
-    RoomService --> BookingRepo
-    CustomerService --> CustomerRepo
-    BookingRepo --> JDBC
-    RoomRepo --> JDBC
-    CustomerRepo --> JDBC
-    JDBC --> Database
-```
-
-| Component | Responsibility |
-| --- | --- |
-| Console menu | Reads commands and input, invokes application services, and displays results. |
-| Booking service | Validates booking rules, links the customer and booking user, and coordinates persistence. |
-| Room search service | Filters the 20 managed classrooms by time, capacity, equipment, accessibility, and booking conflicts. |
-| Customer service | Registers and retrieves company or individual customers. |
-| Repository interfaces | Abstract SQL persistence so application and domain code do not depend on JDBC details. |
-| JDBC repositories | Implement repository operations using JDBC and parameterized SQL. |
-| SQL database | Stores customers, booking users, classrooms, equipment, and bookings. |
-
-## Core class diagram
+Records have private final components and public accessors; the diagram lists those accessors. Relationships on `Booking` are persisted as UUID foreign keys rather than mutable object references.
 
 ```mermaid
 classDiagram
     class Customer {
-        <<abstract>>
-        -UUID id
-        -String contactName
-        -String email
-        -String phone
-        +getDisplayName() String
+        <<interface>>
+        +id() UUID
+        +name() String
+        +email() String
     }
-
     class CompanyCustomer {
-        -String companyName
-        -String registrationNumber
-        +getDisplayName() String
+        <<record>>
+        +id() UUID
+        +name() String
+        +email() String
     }
-
     class IndividualCustomer {
-        -String firstName
-        -String lastName
-        +getDisplayName() String
+        <<record>>
+        +id() UUID
+        +name() String
+        +email() String
     }
-
     class BookingUser {
-        -UUID id
-        -String name
-        -String email
-        +getId() UUID
+        <<record>>
+        +id() UUID
+        +name() String
+        +email() String
     }
-
+    class Equipment {
+        <<record>>
+        +id() UUID
+        +name() String
+    }
     class Classroom {
-        -UUID id
-        -String name
-        -int seatingCapacity
-        -Set~Equipment~ equipment
-        -boolean accessible
+        <<record>>
+        +id() UUID
+        +name() String
+        +seatingCapacity() int
+        +equipment() Set~Equipment~
+        +accessible() boolean
         +meetsRequirements(RoomRequirements) boolean
     }
-
-    class Equipment {
-        <<enumeration>>
-        PROJECTOR
-        WHITEBOARD
-        VIDEO_CONFERENCING
-        COMPUTER
-    }
-
     class RoomRequirements {
-        +int requiredCapacity
-        +Set~Equipment~ requiredEquipment
-        +boolean accessibilityRequired
+        <<record>>
+        +requiredCapacity() int
+        +requiredEquipment() Set~Equipment~
+        +accessibilityRequired() boolean
     }
-
     class Booking {
-        -UUID id
-        -LocalDateTime startsAt
-        -LocalDateTime endsAt
-        -String comments
-        +overlaps(LocalDateTime start, LocalDateTime end) boolean
+        <<record>>
+        +id() UUID
+        +customerId() UUID
+        +bookingUserId() UUID
+        +classroomId() UUID
+        +startsAt() OffsetDateTime
+        +endsAt() OffsetDateTime
+        +comments() String
+        +overlaps(OffsetDateTime, OffsetDateTime) boolean
     }
-
     class BookingRequest {
-        +UUID customerId
-        +UUID bookingUserId
-        +UUID classroomId
-        +LocalDateTime startsAt
-        +LocalDateTime endsAt
-        +RoomRequirements requirements
-        +String comments
+        <<record>>
+        +customerId() UUID
+        +bookingUserName() String
+        +bookingUserEmail() String
+        +classroomId() UUID
+        +startsAt() OffsetDateTime
+        +endsAt() OffsetDateTime
+        +requirements() RoomRequirements
+        +comments() String
     }
+    Customer <|.. CompanyCustomer
+    Customer <|.. IndividualCustomer
+    Classroom "0..*" o-- "0..*" Equipment : contains
+    RoomRequirements --> Equipment : requires
+    BookingRequest --> RoomRequirements
+    Customer "1" <-- "0..*" Booking : customerId
+    BookingUser "1" <-- "0..*" Booking : bookingUserId
+    Classroom "1" <-- "0..*" Booking : classroomId
+```
 
+`Customer` is a sealed interface permitting `CompanyCustomer` and `IndividualCustomer`. Both implement the same identity/contact contract and can be used polymorphically through that interface. Equipment is a database-backed record, not an enum; the starter catalog contains `PROJECTOR` and `WHITEBOARD`. Classroom and requirement constructors copy equipment into immutable sets. Validation is split between constructors, application services, and database constraints; customer registration validates names and emails in `CustomerService`.
+
+## Services, controllers, and persistence
+
+The diagram shows the booking/search/schedule paths and the customer/classroom repository contracts. `Main` supplies concrete repositories and services. Customer and classroom console controllers follow the same delegation pattern.
+
+```mermaid
+classDiagram
     class ConsoleMenu {
         +run() void
-        -registerCustomer() void
-        -manageClassrooms() void
-        -createBooking() void
-        -searchAvailableRooms() void
-        -showUpcomingBookings() void
     }
-
+    class ConsoleView
+    class BookingController {
+        +createBooking(String, String, String, String, String, String, int, String, boolean, String) Booking
+    }
+    class RoomSearchController {
+        +findAvailableRooms(String, String, int, String, boolean) List~Classroom~
+    }
+    class BookingScheduleController {
+        +allUpcoming() List~Booking~
+        +upcomingByClassroom(UUID) List~Booking~
+        +upcomingByCustomer(UUID) List~Booking~
+    }
     class BookingService {
         +createBooking(BookingRequest) Booking
-        +findUpcomingByRoom(UUID classroomId) List~Booking~
-        +findUpcomingByCustomer(UUID customerId) List~Booking~
-        +findAllUpcoming() List~Booking~
     }
-
+    class BookingScheduleService {
+        +allUpcoming() List~Booking~
+        +upcomingByClassroom(UUID) List~Booking~
+        +upcomingByCustomer(UUID) List~Booking~
+    }
     class RoomSearchService {
-        +findAvailableRooms(RoomRequirements, LocalDateTime, LocalDateTime) List~Classroom~
+        +findAvailableRooms(RoomRequirements, OffsetDateTime, OffsetDateTime) List~Classroom~
     }
-
     class CustomerService {
-        +registerCustomer(Customer) Customer
+        +registerCompany(String, String) Customer
+        +registerIndividual(String, String) Customer
+        +findAllCustomers() List~Customer~
     }
-
     class CustomerRepository {
         <<interface>>
         +save(Customer) Customer
@@ -152,116 +131,127 @@ classDiagram
         +update(Customer) void
         +deleteById(UUID) void
     }
-
     class ClassroomRepository {
         <<interface>>
         +save(Classroom) Classroom
+        +findById(UUID) Optional~Classroom~
         +findAll() List~Classroom~
         +update(Classroom) void
         +deleteById(UUID) void
     }
-
     class BookingRepository {
         <<interface>>
-        +save(Booking) Booking
-        +findUpcoming() List~Booking~
-        +findUpcomingByRoom(UUID classroomId) List~Booking~
-        +findOverlapping(UUID classroomId, LocalDateTime start, LocalDateTime end) List~Booking~
-        +findByCustomer(UUID customerId) List~Booking~
-        +update(Booking) void
+        +save(Booking, BookingUser) Booking
+        +findById(UUID) Optional~Booking~
+        +findOverlapping(UUID, OffsetDateTime, OffsetDateTime) List~Booking~
     }
-
+    class BookingScheduleRepository {
+        <<interface>>
+        +findAllUpcoming(OffsetDateTime) List~Booking~
+        +findUpcomingByClassroom(UUID, OffsetDateTime) List~Booking~
+        +findUpcomingByCustomer(UUID, OffsetDateTime) List~Booking~
+    }
+    class BookingAvailabilityRepository {
+        <<interface>>
+        +findOverlapping(OffsetDateTime, OffsetDateTime) List~Booking~
+    }
+    class BookingUserRepository {
+        <<interface>>
+        +save(BookingUser) BookingUser
+        +findById(UUID) Optional~BookingUser~
+        +findByEmail(String) Optional~BookingUser~
+    }
+    class JdbcBookingRepository
+    class JdbcBookingAvailabilityRepository
+    class JdbcBookingUserRepository
     class JdbcCustomerRepository
     class JdbcClassroomRepository
-    class JdbcBookingRepository
-
-    Customer <|-- CompanyCustomer
-    Customer <|-- IndividualCustomer
-    Classroom o-- Equipment
-    RoomRequirements o-- Equipment
-    Customer "1" <-- "0..*" Booking : customer
-    BookingUser "1" <-- "0..*" Booking : created by
-    Classroom "1" <-- "0..*" Booking : reserves
-    ConsoleMenu --> BookingService
-    ConsoleMenu --> RoomSearchService
-    ConsoleMenu --> CustomerService
-    BookingService --> BookingRequest
+    ConsoleMenu --> ConsoleView
+    ConsoleMenu --> BookingController
+    ConsoleMenu --> RoomSearchController
+    ConsoleMenu --> BookingScheduleController
+    BookingController --> BookingService
+    RoomSearchController --> RoomSearchService
+    BookingScheduleController --> BookingScheduleService
     BookingService --> BookingRepository
+    BookingService --> BookingUserRepository
     BookingService --> CustomerRepository
     BookingService --> ClassroomRepository
+    BookingScheduleService --> BookingScheduleRepository
     RoomSearchService --> ClassroomRepository
-    RoomSearchService --> BookingRepository
+    RoomSearchService --> BookingAvailabilityRepository
+    CustomerService --> CustomerRepository
+    JdbcBookingRepository ..|> BookingRepository
+    JdbcBookingRepository ..|> BookingScheduleRepository
+    JdbcBookingAvailabilityRepository ..|> BookingAvailabilityRepository
+    JdbcBookingUserRepository ..|> BookingUserRepository
     JdbcCustomerRepository ..|> CustomerRepository
     JdbcClassroomRepository ..|> ClassroomRepository
-    JdbcBookingRepository ..|> BookingRepository
 ```
 
-`CompanyCustomer` and `IndividualCustomer` specialize the abstract `Customer` type and implement `getDisplayName()` polymorphically. Entity fields are private and exposed through validated constructors and accessors. Repository interfaces provide abstraction over JDBC implementations.
+`BookingRepository` and `BookingScheduleRepository` are separate ports. A single `JdbcBookingRepository` implements both, sharing its row mapping and query helper. Its shared upcoming-query helper binds the cutoff and optional scope ID. Classroom/customer filters execute in PostgreSQL before rows are transferred. `BookingScheduleService` owns the clock, inclusive cutoff validation, and chronological ordering with streams; controllers delegate to that service.
 
-## Console booking flow
+## Booking creation flow
 
 ```mermaid
 sequenceDiagram
     actor Operator
-    participant Menu as ConsoleMenu
+    participant Menu as ConsoleMenu / ConsoleView
+    participant SearchController as RoomSearchController
     participant Search as RoomSearchService
+    participant Availability as BookingAvailabilityRepository
+    participant Controller as BookingController
     participant Service as BookingService
-    participant Rooms as ClassroomRepository
-    participant Bookings as BookingRepository
     participant Customers as CustomerRepository
-
-    Operator->>Menu: Enter date, time, requirements
-    Menu->>Search: findAvailableRooms(requirements, interval)
+    participant Rooms as ClassroomRepository
+    participant Users as BookingUserRepository
+    participant Bookings as JdbcBookingRepository
+    Operator->>Menu: Select customer; enter booking user, time, requirements
+    Menu->>SearchController: findAvailableRooms(console input)
+    SearchController->>Search: findAvailableRooms(requirements, start, end)
     Search->>Rooms: findAll()
-    Rooms-->>Search: Classrooms
-    Search->>Bookings: findOverlapping(room, interval)
-    Bookings-->>Search: Existing bookings
+    Search->>Availability: findOverlapping(start, end)
     Search-->>Menu: Matching available rooms
-    Operator->>Menu: Select room and customer, then enter optional comments
-    Menu->>Service: createBooking(booking request)
-    Service->>Customers: find customer
-    Service->>Rooms: find selected room
-    Service->>Bookings: Check for room booking conflicts
-    alt Requirements and availability valid
-        Service->>Bookings: Save booking
-        Bookings-->>Service: Saved booking
-        Service-->>Menu: Confirmed booking
-        Menu-->>Operator: Display confirmation
-    else Invalid or conflicting request
-        Service-->>Menu: Booking validation error
-        Menu-->>Operator: Display reason
-    end
+    Operator->>Menu: Select classroom and enter optional comments
+    Menu->>Controller: createBooking(console input)
+    Controller->>Service: createBooking(BookingRequest)
+    Service->>Customers: findById(customerId)
+    Service->>Rooms: findById(classroomId)
+    Service->>Service: Validate classroom requirements
+    Service->>Bookings: findOverlapping(classroomId, start, end)
+    Service->>Users: findByEmail(bookingUserEmail)
+    Service->>Bookings: save(booking, bookingUser)
+    Bookings->>Bookings: Transaction: recheck conflicts, find/create user, insert booking
+    Note over Bookings: PostgreSQL exclusion constraint protects concurrent inserts
+    Bookings-->>Service: Saved booking
+    Service-->>Menu: Booking confirmation
 ```
 
-## SQL and JDBC design
+Input and persistence failures return through the console error handler. Failed writes roll back their transaction. Optional comments are normalized to null when blank; creating a booking does not require comments. Booking users are reused by email or created during the booking transaction.
 
-Use normalized tables: `customers` (with a customer type and type-specific fields), `booking_users`, `classrooms`, `classroom_equipment`, and `bookings`. Seed the database with the facility's 20 classrooms and allow them to be managed through the classroom repository. Store booking references as foreign keys to customer, booking user, and classroom. Store optional comments as nullable text. A booking's capacity, equipment, and accessibility requirements are used to select and validate a suitable classroom; the booked room itself has its own equipment and accessibility attributes.
+## Upcoming schedule flow and collections
 
-Repository interfaces isolate SQL operations from services. `JdbcCustomerRepository`, `JdbcClassroomRepository`, and `JdbcBookingRepository` own JDBC connections/statements and map rows to domain objects. Use prepared statements, try-with-resources, transactions when checking availability and saving, and translate `SQLException` into an application-level persistence exception. SQL constraints and transactions should help protect against overlapping bookings.
+1. The menu selects all bookings, a classroom, or a customer.
+2. `BookingScheduleController` delegates to `BookingScheduleService`.
+3. The service reads its injected `Clock` and calls the matching repository method: `findAllUpcoming`, `findUpcomingByClassroom`, or `findUpcomingByCustomer`.
+4. The shared JDBC helper executes `WHERE starts_at >= ?` plus a bound classroom/customer predicate for scoped requests. Only matching rows cross the database boundary. Bookings starting exactly at the cutoff are included; in-progress bookings are excluded once their start is before the cutoff.
+5. The service rechecks the inclusive start cutoff with `Stream.filter`, sorts by start **instant** and then booking UUID text with `Stream.sorted`, and returns an unmodifiable list with `Stream.toList`. This retains the requested Java filtering/sorting example without fetching unrelated scope data.
+6. The view displays the ordered bookings in UTC.
 
-Repository methods cover insert (`save`), update (`update`), delete where appropriate (`deleteById` for customers/classrooms), and retrieval (`findById`, `findAll`, and booking queries).
+Queries do not load past bookings or depend on database row ordering. Scoped queries use the existing `(classroom_id, starts_at)` and `(customer_id, starts_at)` indexes where appropriate; a `starts_at` index also supports the all-upcoming cutoff query. The full-system action still returns every upcoming booking, including bookings more than a year away. Pagination could be introduced as a separate feature for a much larger dataset; this change does not silently truncate the required schedule view.
 
-## Console menu and collections
+Room search separately uses streams to filter classroom capacity, equipment inclusion, accessibility, and the absence of conflicting bookings, then sorts rooms by name. Equipment uses sets; query results use lists.
 
-The console menu provides options to register a company or individual customer, manage classrooms, search rooms, create a booking, list upcoming bookings by room/customer, and list all upcoming bookings. Keep parsing and display in the console layer; booking and search rules belong in services/domain classes.
+## SQL/JDBC and business rules
 
-Room search can load candidate classrooms and use streams to filter by `seatingCapacity >= requiredCapacity`, equipment inclusion, accessibility, and absence of an overlapping booking. Upcoming-booking views filter future bookings and sort by start time. Use collections such as `Set<Equipment>` for room equipment and `List<Booking>` for results; keep SQL-backed retrieval in repositories and use streams for in-memory domain filtering/sorting.
+The schema contains `customers`, `booking_users`, `classrooms`, `equipment`, `classroom_equipment`, `bookings`, and the seed-tracking table `applied_database_seeds`. Customers store a type, display name, email, and an optional phone column; company registration numbers and separate first/last-name columns are not implemented or required by the scenario.
 
-## Implementation quality
+Booking times use Java `OffsetDateTime` and PostgreSQL `TIMESTAMPTZ`. Foreign keys connect each booking to exactly one customer, booking user, and classroom. The classroom-equipment join table models shared equipment types. The exclusion constraint uses half-open intervals `[start, end)`: overlapping reservations are rejected, while adjacent reservations are allowed.
 
-Use focused domain, service, repository, and console classes. Encapsulate mutable state behind constructors and methods; use the `Customer` abstraction with company/individual implementations for polymorphism; model booking-to-customer, booking-user, and classroom relationships explicitly. Validate input and business rules with meaningful domain exceptions, and report recoverable input or persistence errors in the console without exposing SQL details. Add purpose-oriented class and method comments, especially around booking conflict checks.
+JDBC implementations use prepared statements and try-with-resources. Booking writes use transactions and translate SQL failures into application exceptions. Customer and classroom repositories demonstrate insert, update, delete, and retrieval. The application does not impose a fixed classroom-count limit or extra policies for cancellation, recurrence, authentication, or booking time windows.
 
-## Business rules
+`DatabaseManager` is the singleton configuration/connection factory, not a shared live connection. It opens a fresh JDBC connection for each operation or transaction. PostgreSQL 17 and the PostgreSQL JDBC driver are the chosen database stack; there is no outstanding database-selection decision.
 
-1. A booking records its date/time range, customer, booking user, and selected classroom; comments are optional. Required capacity and equipment are supplied as booking criteria.
-2. The selected classroom must meet the required capacity, equipment, and accessibility criteria.
-3. A classroom cannot be double-booked during overlapping time ranges.
-4. A booking is linked to exactly one customer, one booking user who created it, and one classroom.
-5. Available-room search considers the requested time range and classroom capacity, equipment, and accessibility.
-6. Upcoming booking lists are available for a classroom, a customer, and the whole system, ordered by scheduled time.
-7. Availability checking and booking persistence must be transactionally protected to avoid conflicting simultaneous requests for the same room.
-8. Optional comments are stored with the booking and are not required to create one.
+## Verification
 
-## Open decisions
-
-- Which SQL database and JDBC driver should be used?
+Run `bash scripts/verify-db.sh` with Java 25, Maven, Docker, and Docker Compose installed. It uses a disposable PostgreSQL database and runs the complete test suite with the unchanged 90% line-coverage gate. Service tests exercise scoped repository routing, stream cutoff filtering, mixed offsets, stable tie ordering, and empty results. Integration tests check repository-level scope isolation, cutoff boundaries, distant future bookings, persistence, constraints, and all three console schedule views.

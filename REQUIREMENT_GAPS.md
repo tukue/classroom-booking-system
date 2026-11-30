@@ -2,18 +2,18 @@
 
 Assessment date: 2026-11-30. Sources: [project requirements](PROJECT_REQUIREMENTS.md), [scenario](PROJECT_SCENARIO.md), current application code, and the local Maven verification result.
 
-All 11 scenario features have source implementations connected to the console. The remaining work builds on that progress: make the implementation easier to demonstrate and explain. High priority GAP-01 is complete; the active course plan now covers Medium priority GAP-02 through GAP-04.
+All 11 scenario features have source implementations connected to the console. The High and Medium course improvements, GAP-01 through GAP-04, have been implemented. The latest verification result is recorded below; deferred observations remain visible for transparency.
 
 ## Course improvement priorities
 
 | ID | Requirement or expectation | Current gap and evidence | Impact | Acceptance criteria |
 | --- | --- | --- | --- | --- |
 | GAP-01 — complete | Verify SQL/JDBC behavior and meet the implementation plan's 90% line-coverage target | `bash scripts/verify-db.sh` ran a clean PostgreSQL 17 verification on 2026-11-30: 54 tests passed, zero failures/errors/skips; coverage 90.17% (890/987 lines), BUILD SUCCESS. See [runner](scripts/verify-db.sh) and [test database configuration](docker-compose.test.yml). | Database behavior is now verified locally, and the 90% gate passes. The earlier 43% result excluded integration tests. | Met: all 13 previously skipped integration tests ran successfully, and the unchanged 90% threshold passed. No additional tests or application changes were needed. |
-| GAP-02 | Demonstrate collections, streams, and lambdas for filtering/sorting upcoming bookings where appropriate | Search uses streams; production schedules use SQL filtering/sorting in [JdbcBookingScheduleRepository](src/main/java/com/classroombooking/infrastructure/persistence/JdbcBookingScheduleRepository.java). | Schedule functionality exists, but the Java technique requested for this use case is absent. | Demonstrate appropriate stream-based schedule filtering/sorting in production code, preserve efficient data retrieval, and test time boundaries, chronological ordering, and classroom/customer scope. |
-| GAP-03 | Provide a UML class diagram reflecting the implementation | [Detailed UML](docs/uml-design.md) shows an abstract customer class, equipment enum, `LocalDateTime`, and methods that differ from current code. The README core diagram is closer to the implementation. | Design documentation may mislead reviewers and future developers. | Align diagrams and accompanying prose with the sealed customer interface, records, `OffsetDateTime`, actual repository/service methods, and schedule components; remove obsolete design decisions. |
-| GAP-04 | Avoid unused methods and unnecessary code | Schedule queries appear in both [JdbcBookingRepository](src/main/java/com/classroombooking/infrastructure/persistence/JdbcBookingRepository.java) and [JdbcBookingScheduleRepository](src/main/java/com/classroombooking/infrastructure/persistence/JdbcBookingScheduleRepository.java); the console uses the latter. | Duplicate behavior increases maintenance and the chance of divergence. No current functional failure was established. | Consolidate schedule query logic, update consumers/tests, and preserve all three schedule views. |
+| GAP-02 — complete | Demonstrate collections, streams, and lambdas for filtering/sorting upcoming bookings where appropriate | [BookingScheduleService](src/main/java/com/classroombooking/application/booking/BookingScheduleService.java) uses a stream predicate for the inclusive cutoff and sorts by start instant and UUID text. SQL selects the requested classroom/customer scope before rows are returned. | The requested Java skills are visible in the production schedule flow. | Scope selection, mixed offsets, deterministic ties, empty results, and the database cutoff boundary are covered by service/integration tests. |
+| GAP-03 — complete | Provide a UML class diagram reflecting the implementation | [Detailed UML](docs/uml-design.md) and [architecture](docs/architecture.md) now show the sealed customer interface, equipment records, `OffsetDateTime`, separate schedule service/read port, and actual method signatures. Obsolete database-selection questions and unsupported schema fields were removed. | The diagrams explain the code used in the course demonstration. | Domain/service diagrams and booking/schedule flows match the implementation. |
+| GAP-04 — complete | Avoid unused methods and unnecessary code | [JdbcBookingRepository](src/main/java/com/classroombooking/infrastructure/persistence/JdbcBookingRepository.java) implements the separate booking and schedule ports using one shared helper for all-upcoming and scoped queries. Scope values are bound in SQL; duplicate repository/mapping logic is removed. | Shared query/mapping logic reduces maintenance while services own selection and ordering. | All three schedule views use the same query path through the service. |
 
-The streams wording includes “where appropriate”; GAP-02 records a conservative reading of the assignment, rather than a defect in the existing SQL schedule behavior.
+Classroom/customer requests select their scope in SQL, keeping unrelated bookings out of application memory. Streams retain the inclusive cutoff check and sorting. The full-system view remains complete; no new booking horizon or pagination policy is imposed.
 
 ## Outside the active course plan
 
@@ -27,13 +27,12 @@ The [seed inventory](src/main/resources/db/seed.sql) contains 20 demonstration c
 
 Customer registration, classroom CRUD, availability search, customer/user-linked booking creation, optional comments, overlap prevention, all three upcoming schedule views, SQL/JDBC persistence, and console interaction are implemented. Repository interfaces, customer polymorphism, immutable domain records, exception handling, and JDBC resource management are present. Git history contains focused commits and feature-branch merges into `main`.
 
-This assessment does not mark the submission checklist complete: High priority database verification is complete, while Medium improvements remain open; deferred observations are retained for transparency.
+This assessment does not automatically mark the original submission checklist complete. Deferred observations and the course submission still need the normal final review.
 
-## Next implementation order
+## Verification
 
-1. Completed: establish the full PostgreSQL test/coverage baseline (GAP-01).
-2. Implement schedule stream processing and consolidate query logic (GAP-02 and GAP-04).
-3. Align the UML with the final implementation (GAP-03).
-4. Run full verification again and update this document with evidence for closed items.
+Latest clean PostgreSQL verification on 2026-11-30: **58 tests passed, zero failures/errors/skips, 90.29% line coverage (883/978 lines), BUILD SUCCESS**. The 90% gate remains unchanged. GAP-01 through GAP-04 are complete.
+
+Run `bash scripts/verify-db.sh` for a clean build with all PostgreSQL integration tests and the unchanged 90% coverage gate. Service tests cover stream processing; database tests exercise persisted schedule scope, ordering, and inclusive/exclusive cutoff boundaries.
 
 See [IMPROVEMENTS.md](IMPROVEMENTS.md) for test commands and priorities. Cancellation, rescheduling, recurrence, authentication, customer editing/deletion through the console, and equipment-catalog editing are outside the supplied requirements; they are not missing required features.
