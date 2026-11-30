@@ -16,7 +16,7 @@ The console application currently supports customer registration and listing, cl
 
 ## Implementation assessment
 
-Assessment date: 2026-11-30. Compared the current source with [PROJECT_REQUIREMENTS.md](PROJECT_REQUIREMENTS.md) and [PROJECT_SCENARIO.md](PROJECT_SCENARIO.md). All 11 functional requirements have implementations wired into the application; no required functional feature was found to be wholly missing. This is a source review; execution results are recorded below.
+Assessment date: 2026-11-30. Compared the current source with [PROJECT_REQUIREMENTS.md](PROJECT_REQUIREMENTS.md) and [PROJECT_SCENARIO.md](PROJECT_SCENARIO.md). All 11 functional requirements have implementations wired into the application; no required functional feature was found to be wholly missing. The database verification was subsequently completed; execution results are recorded below.
 
 | Required feature | Status | Implementation evidence |
 | --- | --- | --- |
@@ -34,9 +34,9 @@ Assessment date: 2026-11-30. Compared the current source with [PROJECT_REQUIREME
 
 ### Remaining gaps and submission work
 
-For this course project, the active plan focuses on **High** priority database verification and **Medium** priority schedule streams, UML alignment, and duplicate-query cleanup. All required features have source implementations; these improvements help verify and present that work. See [requirement gaps](REQUIREMENT_GAPS.md) and the [improvement plan](IMPROVEMENTS.md). Inventory replacement and a broader comment review are outside the active plan; the assessment observations below remain for transparency.
+For this course project, **High** priority database verification is complete. The remaining active plan covers **Medium** priority schedule streams, UML alignment, and duplicate-query cleanup. All required features have source implementations; these improvements help verify and present that work. See [requirement gaps](REQUIREMENT_GAPS.md) and the [improvement plan](IMPROVEMENTS.md). Inventory replacement and a broader comment review are outside the active plan; the assessment observations below remain for transparency.
 
-- **Coverage gate — not met by the default test run.** `mvn verify` on 2026-11-30 reported 54 tests, with 41 passing, 13 PostgreSQL integration tests skipped, and no test failures/errors. Verification failed because line coverage was 43%, below the configured 90%. A full PostgreSQL-enabled verification is still needed; this workspace has no `.env` database configuration. Integration tests are present, and CI is configured to run them, but their current result and full-suite coverage were not verified in this assessment.
+- **Database verification — complete.** On 2026-11-30, `bash scripts/verify-db.sh` passed a clean build against an isolated PostgreSQL 17 database: **54 tests passed, zero skipped, and 90.17% line coverage (890/987 lines)**. The configured 90% gate passed without changes to tests, production code, or the threshold. The earlier database-disabled run reached 43%; it did not represent full-suite coverage.
 - **Streams for booking schedules — partial technical compliance.** Room search uses collections, streams, and lambdas. Production schedule filtering/sorting uses SQL `WHERE` and `ORDER BY`, rather than Java streams as requested under collections and functional programming. Schedule behavior exists; the specified Java technique is missing for this use case.
 - **Detailed UML — partial documentation compliance.** The core diagram below reflects the current domain, but [docs/uml-design.md](docs/uml-design.md) still describes an abstract customer class, equipment enum, `LocalDateTime`, and service/repository methods that differ from the implementation. Update that document to match the sealed `Customer` interface, equipment records, `OffsetDateTime`, and separate schedule components. Its extra customer fields and equipment values are design drift, not requirements from the scenario.
 - **Facility inventory — awaiting verified data.** The schema seeds 20 demonstration rooms and two equipment types. Verified facility names, capacities, equipment, and accessibility data have not been supplied. Classroom creation/deletion is supported; the scenario does not explicitly require enforcing exactly 20 records.
@@ -92,6 +92,14 @@ docker compose down
 
 ## Tests and coverage
 
+For a full local verification with Java 25, Maven, Docker, and Docker Compose installed:
+
+```bash
+bash scripts/verify-db.sh
+```
+
+This starts an isolated PostgreSQL 17 database on an available localhost port, waits for readiness, and runs `mvn -Ddb.integration=true clean verify`. It generates a temporary password and removes the test container and data afterward, including when verification fails. It does not need `.env` or use the development database. The clean build ensures coverage is measured from this run only.
+
 Run the console customer-booking flow tests without starting PostgreSQL:
 
 ```bash
@@ -104,11 +112,11 @@ The automated console test exercises customer registration, qualifying-room sele
 mvn test
 ```
 
-With PostgreSQL running and `.env` loaded in the shell, run unit and integration tests:
+Database integration tests are skipped by default; `mvn test` alone does not verify PostgreSQL behavior. To use an already configured **development/test database** instead of the isolated runner, start PostgreSQL and load `.env`:
 
 ```bash
 set -a && source .env && set +a
-mvn -Ddb.integration=true verify
+mvn -Ddb.integration=true clean verify
 ```
 
 The Maven build enforces a minimum of 90% line coverage during `verify`. JaCoCo writes its report to `target/site/jacoco/index.html`. Integration tests exercise console customer registration, room search, and booking creation against PostgreSQL, and check repeatable schema initialization, seeded classroom/equipment relationships, email uniqueness, and booking-overlap constraints.
