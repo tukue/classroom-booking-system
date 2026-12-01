@@ -45,7 +45,7 @@ class ConsoleMenuTest {
                 "Booking Customer", "booking.customer@example.test"));
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "1\n2\nAlex Customer\nalex.customer@example.test\n"
-                + "11\n" + bookingCustomer.id() + "\nTest User\ntest.user@example.test\n"
+                + "11\n" + bookingCustomer.email() + "\nTest User\ntest.user@example.test\n"
                 + "2026-12-02 10:00\n2026-12-02 11:00\n12\nPROJECTOR\ny\n"
                 + classroom.id() + "\nTeam workshop\n0\n";
         ConsoleMenu menu = menu(input, output, customers, List.of(classroom), List.of(), List.of(projector));
@@ -61,6 +61,38 @@ class ConsoleMenuTest {
         assertTrue(display.contains("Goodbye."));
         assertFalse(display.contains("Error:"));
         assertEquals(2, customers.findAll().size());
+    }
+
+    @Test
+    void selectsCustomerByNameAndDisambiguatesWithoutExposingIds() {
+        Customer first = new IndividualCustomer(UUID.randomUUID(), "Alex Smith", "alex.one@example.test");
+        Customer second = new IndividualCustomer(UUID.randomUUID(), "Alex Jones", "alex.two@example.test");
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ConsoleView view = new ConsoleView(new ByteArrayInputStream(
+                "\nunknown\n  ALEX  \n9\n2\n".getBytes(StandardCharsets.UTF_8)), new PrintStream(output));
+
+        assertEquals(second, view.selectBookingCustomer(List.of(first, second)));
+        String display = output.toString(StandardCharsets.UTF_8);
+        assertTrue(display.contains("No matching customers"));
+        assertTrue(display.contains("Choose one of the listed customers."));
+        assertTrue(display.contains("1. Alex Smith | alex.one@example.test"));
+        assertFalse(display.contains(first.id().toString()));
+    }
+
+    @Test
+    void customerSelectionSupportsEmailNameCancellationAndEndOfInput() {
+        Customer customer = new IndividualCustomer(UUID.randomUUID(), "Alex Smith", "alex@example.test");
+        for (String query : List.of("  ALEX@EXAMPLE.TEST  \n", "smith\n")) {
+            ConsoleView view = new ConsoleView(new ByteArrayInputStream(query.getBytes(StandardCharsets.UTF_8)),
+                    new PrintStream(new ByteArrayOutputStream()));
+            assertEquals(customer, view.selectBookingCustomer(List.of(customer)));
+        }
+        for (String query : List.of("0\n", "", "alex\n0\n", "alex\n")) {
+            ConsoleView view = new ConsoleView(new ByteArrayInputStream(query.getBytes(StandardCharsets.UTF_8)),
+                    new PrintStream(new ByteArrayOutputStream()));
+            Customer other = new IndividualCustomer(UUID.randomUUID(), "Alex Jones", "other@example.test");
+            assertEquals(null, view.selectBookingCustomer(List.of(customer, other)));
+        }
     }
 
     @Test
