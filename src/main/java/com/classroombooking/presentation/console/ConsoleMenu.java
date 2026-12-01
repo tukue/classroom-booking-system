@@ -201,7 +201,7 @@ public final class ConsoleMenu {
         }
         int capacity = view.readInteger("Required capacity: ");
         view.showEquipmentOptions(roomSearchController.findAllEquipment());
-        String requiredEquipment = view.readText("Required equipment (comma-separated, optional): ");
+        String requiredEquipment = view.readText("Required equipment (comma-separated, case-insensitive, optional): ");
         if (requiredEquipment == null) {
             return;
         }
@@ -233,7 +233,7 @@ public final class ConsoleMenu {
 
         int capacity = view.readInteger("Required capacity: ");
         view.showEquipmentOptions(roomSearchController.findAllEquipment());
-        String requiredEquipment = view.readText("Required equipment (comma-separated, optional): ");
+        String requiredEquipment = view.readText("Required equipment (comma-separated, case-insensitive, optional): ");
         if (requiredEquipment == null) {
             return;
         }

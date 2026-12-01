@@ -96,6 +96,111 @@ class ConsoleMenuTest {
     }
 
     @Test
+    void savesBookingForChosenCustomerAfterAmbiguousNameAndInvalidChoices() {
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Alex Smith", "first@example.test"));
+        Customer chosen = customers.save(new IndividualCustomer(UUID.randomUUID(),
+                "Alex Jones", "second@example.test"));
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), true);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\n  aLeX  \nnot a number\n-1\n3\n2\n"
+                + "Operator\noperator@example.test\n2026-12-02 10:00\n2026-12-02 11:00\n"
+                + "12\n\nn\n" + room.id() + "\nWorkshop\n0\n";
+
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(chosen.id(), saved.getFirst().customerId());
+        assertEquals(room.id(), saved.getFirst().classroomId());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Booking created:"));
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("Customer ID:"));
+    }
+
+    @Test
+    void retriesBlankAndPartialEmailBeforeBookingWithExactEmail() {
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        Customer chosen = customers.save(new IndividualCustomer(UUID.randomUUID(),
+                "Anna Smith", "anna@example.test"));
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\n   \nanna@\n  ANNA@EXAMPLE.TEST  \n"
+                + "Operator\noperator@example.test\n2026-12-02 10:00\n2026-12-02 11:00\n"
+                + "12\n\nn\n" + room.id() + "\n\n0\n";
+
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(chosen.id(), saved.getFirst().customerId());
+        String display = output.toString(StandardCharsets.UTF_8);
+        assertTrue(display.contains("Enter a customer name or email."));
+        assertTrue(display.contains("No matching customers"));
+        assertTrue(display.contains("Goodbye."));
+    }
+
+    @Test
+    void cancellingOrEndingCustomerSelectionDoesNotStartBookingOrSave() {
+        for (String selection : List.of("0\n0\n", "", "alex\n0\n0\n", "alex\n")) {
+            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            customers.save(new IndividualCustomer(UUID.randomUUID(), "Alex Smith", "first@example.test"));
+            customers.save(new IndividualCustomer(UUID.randomUUID(), "Alex Jones", "second@example.test"));
+            List<Booking> saved = new ArrayList<>();
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+            menu("11\n" + selection, output, customers, List.of(), List.of(), List.of(), saved).run();
+
+            assertTrue(saved.isEmpty());
+            String display = output.toString(StandardCharsets.UTF_8);
+            assertFalse(display.contains("Booking user name:"));
+            assertFalse(display.contains("Booking created:"));
+            assertTrue(display.contains("Goodbye."));
+        }
+    }
+
+    @Test
+    void bookingWithoutRegisteredCustomersReturnsToMenu() {
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+
+        menu("11\n0\n", output, new InMemoryCustomerRepository(),
+                List.of(), List.of(), List.of(), saved).run();
+
+        String display = output.toString(StandardCharsets.UTF_8);
+        assertTrue(display.contains("Register a customer before creating a booking."));
+        assertFalse(display.contains("Customer name or email"));
+        assertTrue(saved.isEmpty());
+    }
+
+    @Test
+    void booksRoomWithLowercaseOrMixedCaseEquipmentNames() {
+        for (String equipmentInput : List.of("projector, whiteboard", "  pRoJeCtOr , WhItEbOaRd  ")) {
+            Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
+            Equipment whiteboard = new Equipment(UUID.randomUUID(), "WHITEBOARD");
+            Classroom room = new Classroom(UUID.randomUUID(), "Equipped Room", 20,
+                    java.util.Set.of(projector, whiteboard), true);
+            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(),
+                    "Anna Smith", "anna@example.test"));
+            List<Booking> saved = new ArrayList<>();
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            String input = "11\nanna@example.test\nOperator\noperator@example.test\n"
+                    + "2026-12-02 10:00\n2026-12-02 11:00\n12\n" + equipmentInput
+                    + "\ny\n" + room.id() + "\n\n0\n";
+
+            menu(input, output, customers, List.of(room), List.of(),
+                    List.of(projector, whiteboard), saved).run();
+
+            assertEquals(1, saved.size(), equipmentInput);
+            assertEquals(customer.id(), saved.getFirst().customerId());
+            assertEquals(room.id(), saved.getFirst().classroomId());
+            String display = output.toString(StandardCharsets.UTF_8);
+            assertTrue(display.contains("Booking created:"));
+            assertFalse(display.contains("Error:"), display);
+        }
+    }
+
+    @Test
     void displaysEmptyAndCommentedBookingSchedules() {
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
         try (PrintStream output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8)) {
@@ -224,6 +329,13 @@ class ConsoleMenuTest {
                              InMemoryCustomerRepository customerRepository,
                              List<Classroom> classrooms, List<Booking> bookings,
                              List<Equipment> equipment) {
+        return menu(input, output, customerRepository, classrooms, bookings, equipment, new ArrayList<>());
+    }
+
+    private ConsoleMenu menu(String input, ByteArrayOutputStream output,
+                             InMemoryCustomerRepository customerRepository,
+                             List<Classroom> classrooms, List<Booking> bookings,
+                             List<Equipment> equipment, List<Booking> savedBookings) {
         ConsoleView view = new ConsoleView(
                 new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
                 new PrintStream(output, true, StandardCharsets.UTF_8));
@@ -238,7 +350,7 @@ class ConsoleMenuTest {
         ClassroomController classroomController = new ClassroomController(
                 new ClassroomService(classroomRepository, equipmentRepository));
         InMemoryBookingUserRepository bookingUsers = new InMemoryBookingUserRepository();
-        BookingService bookingService = new BookingService(new InMemoryBookingRepository(bookingUsers),
+        BookingService bookingService = new BookingService(new InMemoryBookingRepository(bookingUsers, savedBookings),
                 bookingUsers, classroomRepository, customerRepository);
         BookingController bookingController = new BookingController(bookingService,
                 new RoomRequirementsFactory(equipmentRepository));
@@ -292,11 +404,12 @@ class ConsoleMenuTest {
     }
 
     private static final class InMemoryBookingRepository implements BookingRepository {
-        private final List<Booking> bookings = new ArrayList<>();
+        private final List<Booking> bookings;
         private final InMemoryBookingUserRepository bookingUsers;
 
-        private InMemoryBookingRepository(InMemoryBookingUserRepository bookingUsers) {
+        private InMemoryBookingRepository(InMemoryBookingUserRepository bookingUsers, List<Booking> bookings) {
             this.bookingUsers = bookingUsers;
+            this.bookings = bookings;
         }
 
         @Override
