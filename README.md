@@ -90,7 +90,7 @@ Booking cancellation, rescheduling, recurrence, authentication, customer editing
 
    This pattern is generic and applies to any Java project: export `JAVA_HOME` to the required JDK, prepend its `bin` to `PATH`, then run Maven.
 
-The local PostgreSQL port is `5435`. On startup, the application initializes the schema and applies idempotent seed data. The 20 seeded classrooms and their attributes are demonstration inventory; replace them with the facility's verified inventory when available. The application supports classroom creation and deletion, so 20 is not enforced as a fixed maximum.
+The local PostgreSQL port is `5435` (mapped from the container's internal port `5432`). The port is configured in `.env` via `POSTGRES_PORT` and in `docker-compose.yml` as `"${POSTGRES_PORT:-5433}:5432"`. The default in `docker-compose.yml` is `5433`, but `.env` overrides it to `5435` to avoid conflicts with any existing local PostgreSQL installation on the default port. If you change the port, update it in both `.env` and `docker-compose.yml` to keep them in sync. On startup, the application initializes the schema and applies idempotent seed data. The 20 seeded classrooms and their attributes are demonstration inventory; replace them with the facility's verified inventory when available. The application supports classroom creation and deletion, so 20 is not enforced as a fixed maximum.
 
 ## Console features
 
