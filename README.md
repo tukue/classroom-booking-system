@@ -62,7 +62,7 @@ Booking cancellation, rescheduling, recurrence, authentication, customer editing
    docker compose up -d database
    ```
 
-3. Export Java 25 and the `.env` settings, then run the app.
+3. Export the required JDK and the `.env` settings, then run the app.
 
    **Git Bash (Windows):**
 
@@ -86,7 +86,9 @@ Booking cancellation, rescheduling, recurrence, authentication, customer editing
    mvn compile exec:java
    ```
 
-   If multiple Java versions are installed, always export `JAVA_HOME` pointing to Java 25 before running Maven. Maven uses `JAVA_HOME` to determine the Java runtime; without it set correctly, the build fails with `release version 25 not supported` or `UnsupportedClassVersionError`.
+   Replace `jdk-25.0.4.1` with the JDK folder name on your machine. This project requires Java 25; the `pom.xml` sets `maven.compiler.release=25`. If multiple Java versions are installed, always export `JAVA_HOME` to the required JDK before running Maven — without it, the build fails with `release version 25 not supported` or `UnsupportedClassVersionError`.
+
+   This pattern is generic and applies to any Java project: export `JAVA_HOME` to the required JDK, prepend its `bin` to `PATH`, then run Maven.
 
 The local PostgreSQL port is `5435`. On startup, the application initializes the schema and applies idempotent seed data. The 20 seeded classrooms and their attributes are demonstration inventory; replace them with the facility's verified inventory when available. The application supports classroom creation and deletion, so 20 is not enforced as a fixed maximum.
 
