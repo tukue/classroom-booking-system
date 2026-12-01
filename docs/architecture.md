@@ -109,7 +109,7 @@ flowchart TB
 
 ### Console time conversion
 
-`BookingTimeFormat` keeps input/display formatting in the presentation layer. Booking and search take a `Europe/Stockholm` start date and time (`YYYY-MM-DD H:MM` or `YYYY-MM-DD HH:MM`) followed by an end time (`H:MM` or `HH:MM`) on the same day. The console adapter derives the end date and rejects end times that are not later than the start. The view displays full dates and padded hours without seconds or offsets. The adapter uses `Europe/Stockholm` rules and rejects invalid or ambiguous local times around daylight-saving transitions. Services and JDBC continue to use `OffsetDateTime`/`TIMESTAMPTZ`; no schema or stored-data conversion is required.
+`BookingTimeFormat` keeps input/display formatting in the presentation layer. Booking and search select a date first (`today` explicitly or `YYYY-MM-DD`), followed by start and end times (`H:MM` or `HH:MM`). The console resolves `today` in `Europe/Stockholm` and stores that date immediately so revisiting prompts cannot change it at midnight. Both times use the selected date, and the end must be later on the same day. The view displays full dates and padded hours without seconds or offsets. The adapter uses `Europe/Stockholm` rules and rejects invalid or ambiguous local times around daylight-saving transitions. Services and JDBC continue to use `OffsetDateTime`/`TIMESTAMPTZ`; no schema or stored-data conversion is required.
 
 ### Schedule queries
 

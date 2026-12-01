@@ -1,5 +1,7 @@
 package com.classroombooking.presentation.console;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
@@ -47,20 +49,42 @@ final class BookingTimeFormat {
         return resolve(localTime);
     }
 
+    static LocalDate parseBookingDate(String input) {
+        return parseBookingDate(input, Clock.system(FACILITY_ZONE));
+    }
+
+    static LocalDate parseBookingDate(String input, Clock clock) {
+        String value = input == null ? "" : input.strip();
+        if (value.equalsIgnoreCase("today")) {
+            return LocalDate.now(clock.withZone(FACILITY_ZONE));
+        }
+        try {
+            return LocalDate.parse(value, DateTimeFormatter.ISO_LOCAL_DATE);
+        } catch (DateTimeParseException exception) {
+            throw new IllegalArgumentException("Enter today or a booking date as YYYY-MM-DD.", exception);
+        }
+    }
+
+    static OffsetDateTime parseStartTime(LocalDate date, String input) {
+        return resolve(date.atTime(parseTime(input, "start")));
+    }
+
     static OffsetDateTime parseEndTime(String startInput, String endInput) {
         OffsetDateTime start = parse(startInput);
-        LocalTime endTime;
-        try {
-            endTime = LocalTime.parse(endInput == null ? "" : endInput.strip(), TIME_INPUT);
-        } catch (DateTimeParseException exception) {
-            throw new IllegalArgumentException("Enter only the end time as H:MM or HH:MM, for example 11:30.",
-                    exception);
-        }
-        OffsetDateTime end = resolve(start.toLocalDate().atTime(endTime));
+        OffsetDateTime end = resolve(start.toLocalDate().atTime(parseTime(endInput, "end")));
         if (!start.isBefore(end)) {
             throw new IllegalArgumentException("Booking end must be after its start on the same day.");
         }
         return end;
+    }
+
+    private static LocalTime parseTime(String input, String label) {
+        try {
+            return LocalTime.parse(input == null ? "" : input.strip(), TIME_INPUT);
+        } catch (DateTimeParseException exception) {
+            throw new IllegalArgumentException("Enter only the " + label
+                    + " time as H:MM or HH:MM, for example 9:30.", exception);
+        }
     }
 
     private static OffsetDateTime resolve(LocalDateTime localTime) {

@@ -12,7 +12,8 @@ final class BookingFlow {
         CUSTOMER(""),
         NAME("Booking user name"),
         EMAIL("Booking user email"),
-        START("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM)"),
+        DATE("Booking date (today or YYYY-MM-DD, Europe/Stockholm)"),
+        START("Start time (Europe/Stockholm, H:MM or HH:MM)"),
         END("End time (same day, H:MM or HH:MM)"),
         CAPACITY("Required capacity"),
         EQUIPMENT("Required equipment (comma-separated, case-insensitive, optional)"),
@@ -64,7 +65,7 @@ final class BookingFlow {
                 continue;
             }
             if (step == Step.ROOM) {
-                var available = rooms.findAvailableRooms(answers.get(Step.START), endDateTime(),
+                var available = rooms.findAvailableRooms(startDateTime(), endDateTime(),
                         Integer.parseInt(answers.get(Step.CAPACITY).strip()), answers.get(Step.EQUIPMENT),
                         view.parseYesNo(answers.get(Step.ACCESSIBILITY)));
                 if (available.isEmpty()) {
@@ -98,7 +99,7 @@ final class BookingFlow {
                 view.showEquipmentOptions(rooms.findAllEquipment());
             }
             String prompt = step == Step.END
-                    ? "End time (same day " + BookingTimeFormat.parse(answers.get(Step.START)).toLocalDate()
+                    ? "End time (same day " + answers.get(Step.DATE)
                     + ", H:MM or HH:MM)" : step.prompt;
             if (answers.containsKey(step)) {
                 prompt += " [previous: " + answers.get(step) + "; Enter to keep]";
@@ -120,15 +121,21 @@ final class BookingFlow {
                 value = "";
             }
             try {
+                if (step == Step.DATE) {
+                    value = BookingTimeFormat.parseBookingDate(value).toString();
+                }
                 validate(value);
             } catch (IllegalArgumentException exception) {
                 view.showError(exception.getMessage());
                 continue;
             }
             answers.put(step, value);
+            if (step == Step.DATE) {
+                view.showMessage("Booking date: " + value);
+            }
             if (step == Step.COMMENTS) {
                 var booking = bookings.createBooking(customer.id().toString(), answers.get(Step.NAME),
-                        answers.get(Step.EMAIL), classroom.id().toString(), answers.get(Step.START),
+                        answers.get(Step.EMAIL), classroom.id().toString(), startDateTime(),
                         endDateTime(), Integer.parseInt(answers.get(Step.CAPACITY).strip()),
                         answers.get(Step.EQUIPMENT), view.parseYesNo(answers.get(Step.ACCESSIBILITY)), value);
                 view.showBookingConfirmation(booking, customer, classroom);
@@ -145,8 +152,9 @@ final class BookingFlow {
                     throw new IllegalArgumentException(step.prompt + " must not be blank.");
                 }
             }
-            case START -> BookingTimeFormat.parse(value);
-            case END -> BookingTimeFormat.parseEndTime(answers.get(Step.START), value);
+            case START -> BookingTimeFormat.parseStartTime(
+                    java.time.LocalDate.parse(answers.get(Step.DATE)), value);
+            case END -> BookingTimeFormat.parseEndTime(startDateTime(), value);
             case CAPACITY -> {
                 try {
                     if (Integer.parseInt(value.strip()) <= 0) {
@@ -162,9 +170,14 @@ final class BookingFlow {
         }
     }
 
+    private String startDateTime() {
+        return BookingTimeFormat.format(BookingTimeFormat.parseStartTime(
+                java.time.LocalDate.parse(answers.get(Step.DATE)), answers.get(Step.START)));
+    }
+
     private String endDateTime() {
         return BookingTimeFormat.format(BookingTimeFormat.parseEndTime(
-                answers.get(Step.START), answers.get(Step.END)));
+                startDateTime(), answers.get(Step.END)));
     }
 
     private void next() {
