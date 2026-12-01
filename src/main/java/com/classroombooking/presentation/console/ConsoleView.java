@@ -86,10 +86,25 @@ public final class ConsoleView {
         return readId("Classroom", "classroom");
     }
 
+    ConsoleInput<String> readBookingInput(String prompt) {
+        String value = readText(prompt + " (back / cancel): ");
+        if (value == null || value.strip().equalsIgnoreCase("cancel")) {
+            return ConsoleInput.cancel();
+        }
+        if (value.strip().equalsIgnoreCase("back")) {
+            return ConsoleInput.back();
+        }
+        return ConsoleInput.answer(value);
+    }
+
     Classroom selectClassroom(List<Classroom> classrooms) {
+        return selectClassroomInput(classrooms).value();
+    }
+
+    ConsoleInput<Classroom> selectClassroomInput(List<Classroom> classrooms) {
         if (classrooms.isEmpty()) {
             showMessage("No classrooms available to select.");
-            return null;
+            return ConsoleInput.cancel();
         }
         for (int i = 0; i < classrooms.size(); i++) {
             Classroom room = classrooms.get(i);
@@ -98,34 +113,49 @@ public final class ConsoleView {
                     equipmentNames(room.equipment()));
         }
         while (true) {
-            int choice = readInteger("Select classroom (0 to cancel): ");
-            if (choice == 0) {
-                return null;
+            ConsoleInput<String> input = readBookingInput("Select classroom (0 to cancel)");
+            if (input.action() == ConsoleInput.Action.BACK) {
+                return ConsoleInput.back();
             }
-            if (choice >= 1 && choice <= classrooms.size()) {
-                return classrooms.get(choice - 1);
+            if (input.action() == ConsoleInput.Action.CANCEL || input.value().strip().equals("0")) {
+                return ConsoleInput.cancel();
+            }
+            try {
+                int choice = Integer.parseInt(input.value().strip());
+                if (choice >= 1 && choice <= classrooms.size()) {
+                    return ConsoleInput.answer(classrooms.get(choice - 1));
+                }
+            } catch (NumberFormatException ignored) {
+                // The same selection prompt handles malformed and out-of-range numbers.
             }
             showError("Choose one of the listed classrooms.");
         }
     }
 
     Customer selectBookingCustomer(List<Customer> customers) {
+        return selectBookingCustomerInput(customers).value();
+    }
+
+    ConsoleInput<Customer> selectBookingCustomerInput(List<Customer> customers) {
         while (true) {
-            String query = readText("Customer name or email (0 to cancel): ");
-            if (query == null || query.strip().equals("0")) {
-                return null;
+            ConsoleInput<String> query = readBookingInput("Customer name or email (0 to cancel)");
+            if (query.action() == ConsoleInput.Action.BACK) {
+                return ConsoleInput.back();
             }
-            if (query.isBlank()) {
+            if (query.action() == ConsoleInput.Action.CANCEL || query.value().strip().equals("0")) {
+                return ConsoleInput.cancel();
+            }
+            if (query.value().isBlank()) {
                 showError("Enter a customer name or email.");
                 continue;
             }
-            String search = query.strip().toLowerCase(Locale.ROOT);
+            String search = query.value().strip().toLowerCase(Locale.ROOT);
             List<Customer> matches = customers.stream()
                     .filter(customer -> customer.email().equalsIgnoreCase(search)
                             || customer.name().toLowerCase(Locale.ROOT).contains(search))
                     .toList();
             if (matches.isEmpty()) {
-                showMessage("No matching customers. Try another name or email, or 0 to cancel.");
+                showMessage("No matching customers. Try another name or email, back, or cancel.");
                 continue;
             }
             Customer selected;
@@ -136,20 +166,38 @@ public final class ConsoleView {
                     Customer customer = matches.get(i);
                     output.printf("%d. %s | %s%n", i + 1, customer.name(), customer.email());
                 }
-                int choice;
-                do {
-                    choice = readInteger("Select customer (0 to cancel): ");
-                    if (choice == 0) {
-                        return null;
-                    }
-                    if (choice < 1 || choice > matches.size()) {
-                        showError("Choose one of the listed customers.");
-                    }
-                } while (choice < 1 || choice > matches.size());
-                selected = matches.get(choice - 1);
+                ConsoleInput<Customer> selection = selectCustomerMatch(matches);
+                if (selection.action() == ConsoleInput.Action.BACK) {
+                    continue;
+                }
+                if (selection.action() == ConsoleInput.Action.CANCEL) {
+                    return selection;
+                }
+                selected = selection.value();
             }
             showMessage("Selected customer: " + selected.name() + " | " + selected.email());
-            return selected;
+            return ConsoleInput.answer(selected);
+        }
+    }
+
+    private ConsoleInput<Customer> selectCustomerMatch(List<Customer> matches) {
+        while (true) {
+            ConsoleInput<String> input = readBookingInput("Select customer (0 to cancel)");
+            if (input.action() == ConsoleInput.Action.BACK) {
+                return ConsoleInput.back();
+            }
+            if (input.action() == ConsoleInput.Action.CANCEL || input.value().strip().equals("0")) {
+                return ConsoleInput.cancel();
+            }
+            try {
+                int choice = Integer.parseInt(input.value().strip());
+                if (choice >= 1 && choice <= matches.size()) {
+                    return ConsoleInput.answer(matches.get(choice - 1));
+                }
+            } catch (NumberFormatException ignored) {
+                // Retry the selection without losing the search results.
+            }
+            showError("Choose one of the listed customers.");
         }
     }
 
@@ -193,7 +241,7 @@ public final class ConsoleView {
         return parseYesNo(readText(prompt));
     }
 
-    private boolean parseYesNo(String value) {
+    boolean parseYesNo(String value) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException("Enter yes or no for accessibility.");
         }

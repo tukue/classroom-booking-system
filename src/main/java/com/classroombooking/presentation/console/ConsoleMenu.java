@@ -205,47 +205,7 @@ public final class ConsoleMenu {
     }
 
     private void createBooking() {
-        var customers = customerController.findAllCustomers();
-        if (customers.isEmpty()) {
-            view.showError("Register a customer before creating a booking.");
-            return;
-        }
-
-        Customer selectedCustomer = view.selectBookingCustomer(customers);
-        if (selectedCustomer == null) {
-            return;
-        }
-        String customerId = selectedCustomer.id().toString();
-        String bookingUserName = view.readText("Booking user name: ");
-        String bookingUserEmail = view.readText("Booking user email: ");
-        String startsAt = view.readText("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
-        String endsAt = view.readText("End time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
-        if (bookingUserName == null || bookingUserEmail == null
-                || startsAt == null || endsAt == null) {
-            return;
-        }
-
-        int capacity = view.readInteger("Required capacity: ");
-        view.showEquipmentOptions(roomSearchController.findAllEquipment());
-        String requiredEquipment = view.readText("Required equipment (comma-separated, case-insensitive, optional): ");
-        if (requiredEquipment == null) {
-            return;
-        }
-        boolean accessibilityRequired = view.readYesNo("Accessibility required? (yes/no): ");
-        var availableRooms = roomSearchController.findAvailableRooms(startsAt, endsAt,
-                capacity, requiredEquipment, accessibilityRequired);
-        Classroom selectedRoom = view.selectClassroom(availableRooms);
-        if (selectedRoom == null) {
-            return;
-        }
-        String comments = view.readText("Optional comments (press Enter for none): ");
-        if (comments == null) {
-            return;
-        }
-        var booking = bookingController.createBooking(customerId, bookingUserName, bookingUserEmail,
-                selectedRoom.id().toString(), startsAt, endsAt, capacity, requiredEquipment,
-                accessibilityRequired, comments);
-        view.showBookingConfirmation(booking, selectedCustomer, selectedRoom);
+        new BookingFlow(customerController, roomSearchController, bookingController, view).run();
     }
 
 }

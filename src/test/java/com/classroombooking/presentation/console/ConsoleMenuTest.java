@@ -56,8 +56,8 @@ class ConsoleMenuTest {
         assertTrue(display.contains("Registered customer Alex Customer."));
         assertTrue(display.contains("Training Room | capacity: 20 | accessible: yes"));
         assertTrue(display.contains("Booking created successfully."));
-        assertTrue(display.contains("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM):"));
-        assertTrue(display.contains("End time (Europe/Stockholm, YYYY-MM-DD HH:MM):"));
+        assertTrue(display.contains("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM)"));
+        assertTrue(display.contains("End time (Europe/Stockholm, YYYY-MM-DD HH:MM)"));
         assertTrue(display.contains("Goodbye."));
         assertFalse(display.contains("Error:"));
         assertEquals(2, customers.findAll().size());
@@ -160,7 +160,7 @@ class ConsoleMenuTest {
 
             assertTrue(saved.isEmpty());
             String display = output.toString(StandardCharsets.UTF_8);
-            assertFalse(display.contains("Booking user name:"));
+            assertFalse(display.contains("Booking user name"));
             assertFalse(display.contains("Booking created successfully."));
             assertTrue(display.contains("Goodbye."));
         }
@@ -314,6 +314,151 @@ class ConsoleMenuTest {
             assertTrue(display.contains("End: 2026-07-01 11:00"));
             assertFalse(display.contains("Comments:"));
         }
+    }
+
+    @Test
+    void cancelOrEndOfInputAtEveryBookingStepNeverSaves() {
+        List<String> answers = List.of("alice@example.test", "Alex", "alex@example.test",
+                "2026-12-02 10:00", "2026-12-02 11:00", "12", "", "n", "1");
+        for (int step = 0; step <= answers.size(); step++) {
+            for (String exit : List.of("CaNcEl\n0\n", "")) {
+                InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+                customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+                Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+                List<Booking> saved = new ArrayList<>();
+                ByteArrayOutputStream output = new ByteArrayOutputStream();
+                String prefix = step == 0 ? "" : String.join("\n", answers.subList(0, step)) + "\n";
+
+                menu("11\n" + prefix + exit, output, customers, List.of(room),
+                        List.of(), List.of(), saved).run();
+
+                assertTrue(saved.isEmpty(), "Step " + step);
+                String display = output.toString(StandardCharsets.UTF_8);
+                assertTrue(display.contains("Booking cancelled. No booking was saved."), "Step " + step);
+                assertFalse(display.contains("Booking reference:"), "Step " + step);
+                assertTrue(display.contains("Goodbye."));
+            }
+        }
+    }
+
+    @Test
+    void backFromRoomPreservesAnswersAndRecalculatesAvailability() {
+        Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
+        Classroom first = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(projector), false);
+        Classroom second = new Classroom(UUID.randomUUID(), "Room B", 30, java.util.Set.of(projector), false);
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n"
+                + "2026-12-02 10:00\n2026-12-02 11:00\n12\nprojector\nn\n"
+                + "BACK\nback\nback\n25\n\n\n1\nUpdated capacity\n0\n";
+
+        menu(input, output, customers, List.of(first, second), List.of(), List.of(projector), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(customer.id(), saved.getFirst().customerId());
+        assertEquals(second.id(), saved.getFirst().classroomId());
+        assertEquals("Updated capacity", saved.getFirst().comments());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("previous: projector"));
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("previous: n"));
+    }
+
+    @Test
+    void backFromCommentsAllowsChangingRoomBeforeSaving() {
+        Classroom first = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        Classroom second = new Classroom(UUID.randomUUID(), "Room B", 30, java.util.Set.of(), false);
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n"
+                + "2026-12-02 10:00\n2026-12-02 11:00\n12\n\nn\n1\nback\n2\n\n0\n";
+
+        menu(input, output, customers, List.of(first, second), List.of(), List.of(), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(second.id(), saved.getFirst().classroomId());
+    }
+
+    @Test
+    void backFromBookingUserNameAllowsChoosingAnotherCustomer() {
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Alex", "alex@example.test"));
+        Customer alice = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalex@example.test\nback\nalice@example.test\nAlex\nalex@example.test\n"
+                + "2026-12-02 10:00\n2026-12-02 11:00\n12\n\nn\n1\n\n0\n";
+
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(alice.id(), saved.getFirst().customerId());
+    }
+
+    @Test
+    void backFromAmbiguousCustomerResultsReturnsToSearch() {
+        Customer alex = new IndividualCustomer(UUID.randomUUID(), "Alex Smith", "alex@example.test");
+        Customer alice = new IndividualCustomer(UUID.randomUUID(), "Alice Smith", "alice@example.test");
+        ConsoleView view = new ConsoleView(new ByteArrayInputStream(
+                "smith\nback\nalice@example.test\n".getBytes(StandardCharsets.UTF_8)),
+                new PrintStream(new ByteArrayOutputStream()));
+        assertEquals(alice, view.selectBookingCustomer(List.of(alex, alice)));
+    }
+
+    @Test
+    void noAvailabilityCanGoBackAndChangeRequirements() {
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n"
+                + "2026-12-02 10:00\n2026-12-02 11:00\n12\n\ny\nback\nn\n1\n\n0\n";
+
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(room.id(), saved.getFirst().classroomId());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("No available classrooms"));
+    }
+
+    @Test
+    void backEditsTimesAndKeepsNameEmailAndOtherAnswers() {
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nback\n\nalex@example.test\n"
+                + "2026-12-02 10:00\nback\n\n2026-12-02 11:00\n"
+                + "back\nback\n2026-12-02 12:00\n\n2026-12-02 13:00\n12\n\nn\n1\n\n0\n";
+
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(BookingTimeFormat.parse("2026-12-02 12:00"), saved.getFirst().startsAt());
+        assertEquals(BookingTimeFormat.parse("2026-12-02 13:00"), saved.getFirst().endsAt());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Booking end must be after its start."));
+    }
+
+    @Test
+    void backCanClearPreviouslySelectedEquipment() {
+        Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n"
+                + "2026-12-02 10:00\n2026-12-02 11:00\n12\nprojector\nback\n-\nn\n1\n\n0\n";
+
+        menu(input, output, customers, List.of(room), List.of(), List.of(projector), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(room.id(), saved.getFirst().classroomId());
     }
 
     @Test
