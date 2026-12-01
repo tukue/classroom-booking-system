@@ -105,7 +105,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\n  aLeX  \nnot a number\n-1\n3\n2\n"
-                + "Operator\noperator@example.test\n2026-12-02 10:00\n2026-12-02 11:00\n"
+                + "Alex\nalex.operator@example.test\n2026-12-02 10:00\n2026-12-02 11:00\n"
                 + "12\n\nn\n" + "1\nWorkshop\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
@@ -129,12 +129,12 @@ class ConsoleMenuTest {
     void retriesBlankAndPartialEmailBeforeBookingWithExactEmail() {
         InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
         Customer chosen = customers.save(new IndividualCustomer(UUID.randomUUID(),
-                "Anna Smith", "anna@example.test"));
+                "Alice Smith", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        String input = "11\n   \nanna@\n  ANNA@EXAMPLE.TEST  \n"
-                + "Operator\noperator@example.test\n2026-12-02 10:00\n2026-12-02 11:00\n"
+        String input = "11\n   \nalice@\n  ALICE@EXAMPLE.TEST  \n"
+                + "Alex\nalex.operator@example.test\n2026-12-02 10:00\n2026-12-02 11:00\n"
                 + "12\n\nn\n" + "1\n\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
@@ -189,10 +189,10 @@ class ConsoleMenuTest {
                     java.util.Set.of(projector, whiteboard), true);
             InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
             Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(),
-                    "Anna Smith", "anna@example.test"));
+                    "Alice Smith", "alice@example.test"));
             List<Booking> saved = new ArrayList<>();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
-            String input = "11\nanna@example.test\nOperator\noperator@example.test\n"
+            String input = "11\nalice@example.test\nAlex\nalex.operator@example.test\n"
                     + "2026-12-02 10:00\n2026-12-02 11:00\n12\n" + equipmentInput
                     + "\ny\n" + "1\n\n0\n";
 
@@ -246,10 +246,10 @@ class ConsoleMenuTest {
             Classroom first = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
             Classroom second = new Classroom(UUID.randomUUID(), "Room B", 30, java.util.Set.of(), false);
             InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
-            customers.save(new IndividualCustomer(UUID.randomUUID(), "Anna", "anna@example.test"));
+            customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
             List<Booking> saved = new ArrayList<>();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
-            String input = "11\nanna@example.test\nOperator\noperator@example.test\n"
+            String input = "11\nalice@example.test\nAlex\nalex.operator@example.test\n"
                     + "2026-12-02 10:00\n2026-12-02 11:00\n12\n\nn\n" + selection;
 
             menu(input, output, customers, List.of(small, first, second), List.of(), List.of(), saved).run();
@@ -267,13 +267,13 @@ class ConsoleMenuTest {
 
     @Test
     void failedBookingNeverShowsSuccessOrReference() {
-        for (String details : List.of("\noperator@example.test\n", "Operator\n\n")) {
+        for (String details : List.of("\nalex.operator@example.test\n", "Alex\n\n")) {
             InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
-            customers.save(new IndividualCustomer(UUID.randomUUID(), "Anna", "anna@example.test"));
+            customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
             Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
             List<Booking> saved = new ArrayList<>();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
-            String input = "11\nanna@example.test\n" + details
+            String input = "11\nalice@example.test\n" + details
                     + "2026-12-02 10:00\n2026-12-02 11:00\n12\n\nn\n1\n\n0\n";
             menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
             assertTrue(saved.isEmpty());
@@ -285,11 +285,11 @@ class ConsoleMenuTest {
     @Test
     void endOfInputBeforeCommentsDoesNotSaveOrConfirmBooking() {
         InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
-        customers.save(new IndividualCustomer(UUID.randomUUID(), "Anna", "anna@example.test"));
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        String input = "11\nanna@example.test\nOperator\noperator@example.test\n"
+        String input = "11\nalice@example.test\nAlex\nalex.operator@example.test\n"
                 + "2026-12-02 10:00\n2026-12-02 11:00\n12\n\nn\n1\n";
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
         assertTrue(saved.isEmpty());
@@ -299,7 +299,7 @@ class ConsoleMenuTest {
 
     @Test
     void confirmationFormatsPersistedTimesAndOmitsEmptyComments() {
-        Customer customer = new IndividualCustomer(UUID.randomUUID(), "Anna", "anna@example.test");
+        Customer customer = new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test");
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         for (String comments : java.util.Arrays.asList(null, "", "  ")) {
             Booking saved = new Booking(UUID.randomUUID(), customer.id(), UUID.randomUUID(), room.id(),

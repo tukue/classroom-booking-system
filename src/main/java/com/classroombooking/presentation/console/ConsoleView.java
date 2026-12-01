@@ -215,7 +215,6 @@ public final class ConsoleView {
         if (booking.comments() != null && !booking.comments().isBlank()) {
             showMessage("Comments: " + booking.comments());
         }
-        showMessage("Keep your booking reference for future enquiries.");
     }
 
     void showBookings(List<Booking> bookings) {

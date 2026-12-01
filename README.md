@@ -111,7 +111,7 @@ Schedules use the same local format. The application applies the winter/summer o
 
 When creating a booking (option 11), find the customer by name or email instead of entering a customer UUID. Names support partial, case-insensitive matches; email matching is case-insensitive and exact. If several customers match, select a numbered result. Choose an available classroom by its displayed number rather than UUID. Upcoming bookings by classroom (option 8) also uses numbered selection. Enter `0` to cancel customer or classroom selection. Equipment names also ignore letter case; for example, `projector, whiteboard` matches `PROJECTOR` and `WHITEBOARD`.
 
-After a booking is saved, the console displays its booking reference, customer name and email, classroom name, start and end times in `Europe/Stockholm`, and any comments. Keep the reference for future enquiries.
+After a booking is saved, the console displays its booking reference, customer name and email, classroom name, start and end times in `Europe/Stockholm`, and any comments.
 
 Stop PostgreSQL with:
 
