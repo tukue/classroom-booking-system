@@ -86,6 +86,29 @@ public final class ConsoleView {
         return readId("Classroom", "classroom");
     }
 
+    Classroom selectClassroom(List<Classroom> classrooms) {
+        if (classrooms.isEmpty()) {
+            showMessage("No classrooms available to select.");
+            return null;
+        }
+        for (int i = 0; i < classrooms.size(); i++) {
+            Classroom room = classrooms.get(i);
+            output.printf("%d. %s | capacity: %d | accessible: %s | equipment: %s%n",
+                    i + 1, room.name(), room.seatingCapacity(), room.accessible() ? "yes" : "no",
+                    equipmentNames(room.equipment()));
+        }
+        while (true) {
+            int choice = readInteger("Select classroom (0 to cancel): ");
+            if (choice == 0) {
+                return null;
+            }
+            if (choice >= 1 && choice <= classrooms.size()) {
+                return classrooms.get(choice - 1);
+            }
+            showError("Choose one of the listed classrooms.");
+        }
+    }
+
     Customer selectBookingCustomer(List<Customer> customers) {
         while (true) {
             String query = readText("Customer name or email (0 to cancel): ");

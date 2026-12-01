@@ -368,7 +368,8 @@ class DatabaseIntegrationTest {
                         lastClassroomBookingId, firstCustomerBookingId, pastBookingId, otherBookingId);
                 assertBookingOutput(runScheduleOption(9, customer), firstCustomerBookingId,
                         lastClassroomBookingId, firstClassroomBookingId, pastBookingId, otherBookingId);
-                assertTrue(runScheduleOption(8, UUID.randomUUID()).contains("Classroom not found."));
+                assertTrue(runConsole("8\n999999\n0\n0\n")
+                        .contains("Choose one of the listed classrooms."));
             } finally {
                 executeDelete(connection, "DELETE FROM bookings WHERE booking_user_id = ?", bookingUser);
                 executeDelete(connection, "DELETE FROM booking_users WHERE booking_user_id = ?", bookingUser);
@@ -381,6 +382,13 @@ class DatabaseIntegrationTest {
     }
 
     private String runScheduleOption(int option, UUID selection) {
+        if (option == 8) {
+            var classrooms = new JdbcClassroomRepository(DatabaseManager.getInstance()).findAll();
+            int number = java.util.stream.IntStream.range(0, classrooms.size())
+                    .filter(index -> classrooms.get(index).id().equals(selection))
+                    .findFirst().orElseThrow() + 1;
+            return runConsole(option + "\n" + number + "\n0\n");
+        }
         return runConsole(option + "\n" + selection + "\n0\n");
     }
 
@@ -482,8 +490,12 @@ class DatabaseIntegrationTest {
                 requirementsFactory);
         ClassroomController classroomController = createClassroomController(databaseManager);
         CustomerController customerController = new CustomerController(new CustomerService(customers));
+        var availableRooms = searchController.findAvailableRooms(
+                "2026-12-03 10:00", "2026-12-03 11:00", 20, "PROJECTOR", true);
+        int roomNumber = availableRooms.indexOf(room) + 1;
+        assertTrue(roomNumber > 0);
         String input = "11\n" + customer.email() + "\nBooking Operator\n" + bookingUserEmail + "\n"
-                + "2026-12-03 10:00\n2026-12-03 11:00\n20\nPROJECTOR\ny\n" + room.id()
+                + "2026-12-03 10:00\n2026-12-03 11:00\n20\nPROJECTOR\ny\n" + roomNumber
                 + "\nAllergy: peanuts\n0\n";
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
 

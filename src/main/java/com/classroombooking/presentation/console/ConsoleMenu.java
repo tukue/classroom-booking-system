@@ -110,15 +110,9 @@ public final class ConsoleMenu {
             return;
         }
         var classrooms = classroomController.listClassrooms();
-        view.showClassrooms(classrooms);
-        if (!classrooms.isEmpty()) {
-            UUID id = view.readClassroomId();
-            if (id != null) {
-                if (classrooms.stream().noneMatch(room -> room.id().equals(id))) {
-                    throw new IllegalArgumentException("Classroom not found.");
-                }
-                view.showBookings(bookingSchedule.upcomingByClassroom(id));
-            }
+        Classroom selected = view.selectClassroom(classrooms);
+        if (selected != null) {
+            view.showBookings(bookingSchedule.upcomingByClassroom(selected.id()));
         }
     }
 
@@ -226,7 +220,7 @@ public final class ConsoleMenu {
         String bookingUserEmail = view.readText("Booking user email: ");
         String startsAt = view.readText("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
         String endsAt = view.readText("End time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
-        if (customerId == null || bookingUserName == null || bookingUserEmail == null
+        if (bookingUserName == null || bookingUserEmail == null
                 || startsAt == null || endsAt == null) {
             return;
         }
@@ -240,18 +234,14 @@ public final class ConsoleMenu {
         boolean accessibilityRequired = view.readYesNo("Accessibility required? (yes/no): ");
         var availableRooms = roomSearchController.findAvailableRooms(startsAt, endsAt,
                 capacity, requiredEquipment, accessibilityRequired);
-        view.showAvailableClassrooms(availableRooms);
-        if (availableRooms.isEmpty()) {
-            return;
-        }
-
-        String classroomId = view.readText("Classroom ID to book: ");
-        if (classroomId == null) {
+        Classroom selectedRoom = view.selectClassroom(availableRooms);
+        if (selectedRoom == null) {
             return;
         }
         String comments = view.readText("Optional comments (press Enter for none): ");
         var booking = bookingController.createBooking(customerId, bookingUserName, bookingUserEmail,
-                classroomId, startsAt, endsAt, capacity, requiredEquipment, accessibilityRequired, comments);
+                selectedRoom.id().toString(), startsAt, endsAt, capacity, requiredEquipment,
+                accessibilityRequired, comments);
         view.showMessage("Booking created: " + booking.id() + ".");
     }
 
