@@ -13,7 +13,7 @@ final class BookingFlow {
         NAME("Booking user name"),
         EMAIL("Booking user email"),
         START("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM)"),
-        END("End time (Europe/Stockholm, YYYY-MM-DD HH:MM)"),
+        END("End time (same day, H:MM or HH:MM)"),
         CAPACITY("Required capacity"),
         EQUIPMENT("Required equipment (comma-separated, case-insensitive, optional)"),
         ACCESSIBILITY("Accessibility required? (yes/no)"),
@@ -64,7 +64,7 @@ final class BookingFlow {
                 continue;
             }
             if (step == Step.ROOM) {
-                var available = rooms.findAvailableRooms(answers.get(Step.START), answers.get(Step.END),
+                var available = rooms.findAvailableRooms(answers.get(Step.START), endDateTime(),
                         Integer.parseInt(answers.get(Step.CAPACITY).strip()), answers.get(Step.EQUIPMENT),
                         view.parseYesNo(answers.get(Step.ACCESSIBILITY)));
                 if (available.isEmpty()) {
@@ -97,7 +97,9 @@ final class BookingFlow {
             if (step == Step.EQUIPMENT) {
                 view.showEquipmentOptions(rooms.findAllEquipment());
             }
-            String prompt = step.prompt;
+            String prompt = step == Step.END
+                    ? "End time (same day " + BookingTimeFormat.parse(answers.get(Step.START)).toLocalDate()
+                    + ", H:MM or HH:MM)" : step.prompt;
             if (answers.containsKey(step)) {
                 prompt += " [previous: " + answers.get(step) + "; Enter to keep]";
             }
@@ -127,7 +129,7 @@ final class BookingFlow {
             if (step == Step.COMMENTS) {
                 var booking = bookings.createBooking(customer.id().toString(), answers.get(Step.NAME),
                         answers.get(Step.EMAIL), classroom.id().toString(), answers.get(Step.START),
-                        answers.get(Step.END), Integer.parseInt(answers.get(Step.CAPACITY).strip()),
+                        endDateTime(), Integer.parseInt(answers.get(Step.CAPACITY).strip()),
                         answers.get(Step.EQUIPMENT), view.parseYesNo(answers.get(Step.ACCESSIBILITY)), value);
                 view.showBookingConfirmation(booking, customer, classroom);
                 return;
@@ -144,11 +146,7 @@ final class BookingFlow {
                 }
             }
             case START -> BookingTimeFormat.parse(value);
-            case END -> {
-                if (!BookingTimeFormat.parse(answers.get(Step.START)).isBefore(BookingTimeFormat.parse(value))) {
-                    throw new IllegalArgumentException("Booking end must be after its start.");
-                }
-            }
+            case END -> BookingTimeFormat.parseEndTime(answers.get(Step.START), value);
             case CAPACITY -> {
                 try {
                     if (Integer.parseInt(value.strip()) <= 0) {
@@ -162,6 +160,11 @@ final class BookingFlow {
             case ACCESSIBILITY -> view.parseYesNo(value);
             default -> { }
         }
+    }
+
+    private String endDateTime() {
+        return BookingTimeFormat.format(BookingTimeFormat.parseEndTime(
+                answers.get(Step.START), answers.get(Step.END)));
     }
 
     private void next() {
