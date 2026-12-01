@@ -86,7 +86,7 @@ class DatabaseIntegrationTest {
             System.setErr(originalError);
         }
         assertTrue(outputBytes.toString(StandardCharsets.UTF_8)
-                .contains("Classroom Booking System database is ready."));
+                .contains("Classroom Rental App database is ready."));
 
         try (Connection first = databaseManager.openConnection();
              Connection second = databaseManager.openConnection()) {

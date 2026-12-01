@@ -1,4 +1,4 @@
-# Classroom Booking System — Requirements and UML Design
+# Classroom Rental App — Requirements and UML Design
 
 This document describes the implemented Java 25 console application. PostgreSQL 17 stores the data through JDBC. The scope is customer registration, classroom management, availability search, booking creation, and upcoming schedules. The starter inventory contains 20 demonstration classrooms.
 

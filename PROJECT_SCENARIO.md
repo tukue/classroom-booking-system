@@ -1,4 +1,4 @@
-# Classroom Booking System — Project Scenario
+# Classroom Rental App — Project Scenario
 
 ## Business scenario
 
