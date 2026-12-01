@@ -47,7 +47,7 @@ class ConsoleMenuTest {
         String input = "1\n2\nAlex Customer\nalex.customer@example.test\n"
                 + "11\n" + bookingCustomer.email() + "\nTest User\ntest.user@example.test\n"
                 + "2026-12-02 10:00\n2026-12-02 11:00\n12\nPROJECTOR\ny\n"
-                + classroom.id() + "\nTeam workshop\n0\n";
+                + "1\nTeam workshop\n0\n";
         ConsoleMenu menu = menu(input, output, customers, List.of(classroom), List.of(), List.of(projector));
 
         menu.run();
@@ -106,7 +106,7 @@ class ConsoleMenuTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\n  aLeX  \nnot a number\n-1\n3\n2\n"
                 + "Operator\noperator@example.test\n2026-12-02 10:00\n2026-12-02 11:00\n"
-                + "12\n\nn\n" + room.id() + "\nWorkshop\n0\n";
+                + "12\n\nn\n" + "1\nWorkshop\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
 
@@ -127,7 +127,7 @@ class ConsoleMenuTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\n   \nanna@\n  ANNA@EXAMPLE.TEST  \n"
                 + "Operator\noperator@example.test\n2026-12-02 10:00\n2026-12-02 11:00\n"
-                + "12\n\nn\n" + room.id() + "\n\n0\n";
+                + "12\n\nn\n" + "1\n\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
 
@@ -186,7 +186,7 @@ class ConsoleMenuTest {
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             String input = "11\nanna@example.test\nOperator\noperator@example.test\n"
                     + "2026-12-02 10:00\n2026-12-02 11:00\n12\n" + equipmentInput
-                    + "\ny\n" + room.id() + "\n\n0\n";
+                    + "\ny\n" + "1\n\n0\n";
 
             menu(input, output, customers, List.of(room), List.of(),
                     List.of(projector, whiteboard), saved).run();
@@ -197,6 +197,63 @@ class ConsoleMenuTest {
             String display = output.toString(StandardCharsets.UTF_8);
             assertTrue(display.contains("Booking created:"));
             assertFalse(display.contains("Error:"), display);
+        }
+    }
+
+    @Test
+    void selectsNumberedClassroomAndRetriesInvalidChoicesWithoutShowingIds() {
+        Classroom first = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        Classroom second = new Classroom(UUID.randomUUID(), "Room B", 30, java.util.Set.of(), true);
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ConsoleView view = new ConsoleView(new ByteArrayInputStream(
+                "invalid\n-1\n3\n2\n".getBytes(StandardCharsets.UTF_8)), new PrintStream(output));
+
+        assertEquals(second, view.selectClassroom(List.of(first, second)));
+        String display = output.toString(StandardCharsets.UTF_8);
+        assertTrue(display.contains("1. Room A | capacity: 20"));
+        assertTrue(display.contains("2. Room B | capacity: 30"));
+        assertTrue(display.contains("Choose one of the listed classrooms."));
+        assertFalse(display.contains(first.id().toString()));
+        assertFalse(display.contains(second.id().toString()));
+    }
+
+    @Test
+    void classroomSelectionSupportsCancellationEndOfInputAndEmptyResults() {
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        for (String input : List.of("0\n", "")) {
+            ConsoleView view = new ConsoleView(new ByteArrayInputStream(input.getBytes(StandardCharsets.UTF_8)),
+                    new PrintStream(new ByteArrayOutputStream()));
+            assertEquals(null, view.selectClassroom(List.of(room)));
+        }
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ConsoleView view = new ConsoleView(new ByteArrayInputStream(new byte[0]), new PrintStream(output));
+        assertEquals(null, view.selectClassroom(List.of()));
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("Select classroom"));
+    }
+
+    @Test
+    void savesOnlyTheNumberedAvailableRoomAndCancelsWithoutSaving() {
+        for (String selection : List.of("wrong\n3\n2\n\n0\n", "0\n0\n", "")) {
+            Classroom small = new Classroom(UUID.randomUUID(), "Small", 2, java.util.Set.of(), false);
+            Classroom first = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+            Classroom second = new Classroom(UUID.randomUUID(), "Room B", 30, java.util.Set.of(), false);
+            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            customers.save(new IndividualCustomer(UUID.randomUUID(), "Anna", "anna@example.test"));
+            List<Booking> saved = new ArrayList<>();
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            String input = "11\nanna@example.test\nOperator\noperator@example.test\n"
+                    + "2026-12-02 10:00\n2026-12-02 11:00\n12\n\nn\n" + selection;
+
+            menu(input, output, customers, List.of(small, first, second), List.of(), List.of(), saved).run();
+
+            if (selection.startsWith("wrong")) {
+                assertEquals(1, saved.size());
+                assertEquals(second.id(), saved.getFirst().classroomId());
+            } else {
+                assertTrue(saved.isEmpty());
+                assertFalse(output.toString(StandardCharsets.UTF_8).contains("Optional comments"));
+            }
+            assertFalse(output.toString(StandardCharsets.UTF_8).contains("Classroom ID to book:"));
         }
     }
 
