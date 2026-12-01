@@ -53,7 +53,7 @@ Booking cancellation, rescheduling, recurrence, authentication, customer editing
 - Docker Compose for the local database
 - JUnit 5 and JaCoCo for testing and line-coverage enforcement
 
-## Run locally (WSL)
+## Run locally
 
 1. Copy `.env.example` to `.env` and set a non-empty `POSTGRES_PASSWORD`.
 2. Start PostgreSQL:
@@ -62,14 +62,33 @@ Booking cancellation, rescheduling, recurrence, authentication, customer editing
    docker compose up -d database
    ```
 
-3. Export the `.env` settings into the shell and initialize/check the database:
+3. Export the required JDK and the `.env` settings, then run the app.
+
+   **Git Bash (Windows):**
 
    ```bash
+   export JAVA_HOME="C:/Program Files/Java/jdk-25.0.4.1"
+   export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
    set -a && source .env && set +a
    mvn compile exec:java
    ```
 
-The local PostgreSQL port is `5433`. On startup, the application initializes the schema and applies idempotent seed data. The 20 seeded classrooms and their attributes are demonstration inventory; replace them with the facility's verified inventory when available. The application supports classroom creation and deletion, so 20 is not enforced as a fixed maximum.
+   **WSL:**
+
+   Install a Linux Java 25 JDK inside WSL, then set `JAVA_HOME` to its installation directory (the path below is an example).
+
+   ```bash
+   export JAVA_HOME="/usr/lib/jvm/jdk-25"
+   export PATH="$JAVA_HOME/bin:$PATH"
+   set -a && source .env && set +a
+   mvn compile exec:java
+   ```
+
+   Both `JAVA_HOME` paths are examples: substitute the full path to your installed Java 25 JDK, or keep an existing `JAVA_HOME` if it already selects Java 25. Git Bash uses a Windows JDK and converts its path with `cygpath -u` before adding it to `PATH`; WSL requires a Linux JDK. This project requires Java 25; the `pom.xml` sets `maven.compiler.release=25`. If multiple Java versions are installed, always export `JAVA_HOME` to the required JDK before running Maven — without it, the build fails with `release version 25 not supported` or `UnsupportedClassVersionError`.
+
+   This pattern is generic and applies to any Java project: export `JAVA_HOME` to the required JDK, prepend its `bin` to `PATH`, then run Maven. The same approach works for any project that requires a specific Java version.
+
+The local PostgreSQL port comes from `POSTGRES_PORT` in `.env`; `.env.example` uses `5433`. Docker Compose maps it to the container's internal port `5432` via `"${POSTGRES_PORT:-5433}:5432"`. To avoid a local port conflict, set another available port (for example, `5435`) in `.env` before starting PostgreSQL, then source `.env` as shown above so Maven uses the same port. No edit to `docker-compose.yml` is needed. On startup, the application initializes the schema and applies idempotent seed data. The 20 seeded classrooms and their attributes are demonstration inventory; replace them with the facility's verified inventory when available. The application supports classroom creation and deletion, so 20 is not enforced as a fixed maximum.
 
 ## Console features
 
