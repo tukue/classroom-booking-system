@@ -188,7 +188,17 @@ public final class ConsoleMenu {
     }
 
     private void searchAvailableClassrooms() {
-        String startsAt = view.readText("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
+        String dateInput = view.readText("Booking date (today or YYYY-MM-DD, Europe/Stockholm): ");
+        if (dateInput == null) {
+            return;
+        }
+        var date = BookingTimeFormat.parseBookingDate(dateInput);
+        view.showMessage("Search date: " + date);
+        String startTime = view.readText("Start time (Europe/Stockholm, H:MM or HH:MM): ");
+        if (startTime == null) {
+            return;
+        }
+        String startsAt = BookingTimeFormat.format(BookingTimeFormat.parseStartTime(date, startTime));
         String endTime = view.readText("End time (same day, H:MM or HH:MM): ");
         if (startsAt == null || endTime == null) {
             return;

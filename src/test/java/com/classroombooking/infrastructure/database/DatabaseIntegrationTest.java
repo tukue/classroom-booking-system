@@ -443,7 +443,7 @@ class DatabaseIntegrationTest {
                     new JdbcEquipmentRepository(databaseManager));
             CustomerController customerController = new CustomerController(
                     new CustomerService(new JdbcCustomerRepository(databaseManager)));
-            String input = "7\n2026-12-02 10:30\n11:30\n"
+            String input = "7\n2026-12-02\n10:30\n11:30\n"
                     + "20\nPROJECTOR\ny\n0\n";
             ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
             try (PrintStream output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8)) {
@@ -495,7 +495,7 @@ class DatabaseIntegrationTest {
         int roomNumber = availableRooms.indexOf(room) + 1;
         assertTrue(roomNumber > 0);
         String input = "11\n" + customer.email() + "\nBooking Operator\n" + bookingUserEmail + "\n"
-                + "2026-12-03 10:00\n11:00\n20\nPROJECTOR\ny\n" + roomNumber
+                + "2026-12-03\n10:00\n11:00\n20\nPROJECTOR\ny\n" + roomNumber
                 + "\nAllergy: peanuts\n0\n";
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
 

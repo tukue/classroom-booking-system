@@ -11,6 +11,26 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BookingTimeFormatTest {
     @Test
+    void explicitTodayUsesStockholmDateEvenWhenUtcDateDiffers() {
+        var clock = java.time.Clock.fixed(java.time.Instant.parse("2026-12-02T23:30:00Z"),
+                java.time.ZoneOffset.UTC);
+        for (String input : java.util.List.of("today", " TODAY ")) {
+            assertEquals(java.time.LocalDate.of(2026, 12, 3),
+                    BookingTimeFormat.parseBookingDate(input, clock));
+        }
+        assertEquals(java.time.LocalDate.of(2027, 1, 5),
+                BookingTimeFormat.parseBookingDate("2027-01-05", clock));
+    }
+
+    @Test
+    void bookingDateRequiresExplicitTodayOrAValidDate() {
+        for (String input : Arrays.asList(null, "", "9:00", "today 9:00", "2026-02-29", "03/12/2026")) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> BookingTimeFormat.parseBookingDate(input), String.valueOf(input));
+        }
+    }
+
+    @Test
     void endTimeUsesStartDateAndAcceptsSingleDigitHours() {
         assertEquals(OffsetDateTime.parse("2026-12-03T09:30+01:00"),
                 BookingTimeFormat.parseEndTime("2026-12-03 9:00", "9:30"));

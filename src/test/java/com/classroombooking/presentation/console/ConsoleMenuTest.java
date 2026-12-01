@@ -46,7 +46,7 @@ class ConsoleMenuTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "1\n2\nAlex Customer\nalex.customer@example.test\n"
                 + "11\n" + bookingCustomer.email() + "\nTest User\ntest.user@example.test\n"
-                + "2026-12-02 9:00\n9:30\n12\nPROJECTOR\ny\n"
+                + "2026-12-02\n9:00\n9:30\n12\nPROJECTOR\ny\n"
                 + "1\nTeam workshop\n0\n";
         ConsoleMenu menu = menu(input, output, customers, List.of(classroom), List.of(), List.of(projector));
 
@@ -56,7 +56,7 @@ class ConsoleMenuTest {
         assertTrue(display.contains("Registered customer Alex Customer."));
         assertTrue(display.contains("Training Room | capacity: 20 | accessible: yes"));
         assertTrue(display.contains("Booking created successfully."));
-        assertTrue(display.contains("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM)"));
+        assertTrue(display.contains("Start time (Europe/Stockholm, H:MM or HH:MM)"));
         assertTrue(display.contains("End time (same day"));
         assertTrue(display.contains("Goodbye."));
         assertFalse(display.contains("Error:"));
@@ -105,7 +105,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\n  aLeX  \nnot a number\n-1\n3\n2\n"
-                + "Alex\nalex.operator@example.test\n2026-12-02 10:00\n11:00\n"
+                + "Alex\nalex.operator@example.test\n2026-12-02\n10:00\n11:00\n"
                 + "12\n\nn\n" + "1\nWorkshop\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
@@ -134,7 +134,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\n   \nalice@\n  ALICE@EXAMPLE.TEST  \n"
-                + "Alex\nalex.operator@example.test\n2026-12-02 10:00\n11:00\n"
+                + "Alex\nalex.operator@example.test\n2026-12-02\n10:00\n11:00\n"
                 + "12\n\nn\n" + "1\n\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
@@ -193,7 +193,7 @@ class ConsoleMenuTest {
             List<Booking> saved = new ArrayList<>();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             String input = "11\nalice@example.test\nAlex\nalex.operator@example.test\n"
-                    + "2026-12-02 10:00\n11:00\n12\n" + equipmentInput
+                    + "2026-12-02\n10:00\n11:00\n12\n" + equipmentInput
                     + "\ny\n" + "1\n\n0\n";
 
             menu(input, output, customers, List.of(room), List.of(),
@@ -250,7 +250,7 @@ class ConsoleMenuTest {
             List<Booking> saved = new ArrayList<>();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             String input = "11\nalice@example.test\nAlex\nalex.operator@example.test\n"
-                    + "2026-12-02 10:00\n11:00\n12\n\nn\n" + selection;
+                    + "2026-12-02\n10:00\n11:00\n12\n\nn\n" + selection;
 
             menu(input, output, customers, List.of(small, first, second), List.of(), List.of(), saved).run();
 
@@ -274,7 +274,7 @@ class ConsoleMenuTest {
             List<Booking> saved = new ArrayList<>();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
             String input = "11\nalice@example.test\n" + details
-                    + "2026-12-02 10:00\n11:00\n12\n\nn\n1\n\n0\n";
+                    + "2026-12-02\n10:00\n11:00\n12\n\nn\n1\n\n0\n";
             menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
             assertTrue(saved.isEmpty());
             assertFalse(output.toString(StandardCharsets.UTF_8).contains("Booking reference:"));
@@ -290,7 +290,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\nalice@example.test\nAlex\nalex.operator@example.test\n"
-                + "2026-12-02 10:00\n11:00\n12\n\nn\n1\n";
+                + "2026-12-02\n10:00\n11:00\n12\n\nn\n1\n";
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
         assertTrue(saved.isEmpty());
         assertFalse(output.toString(StandardCharsets.UTF_8).contains("Booking reference:"));
@@ -319,7 +319,7 @@ class ConsoleMenuTest {
     @Test
     void cancelOrEndOfInputAtEveryBookingStepNeverSaves() {
         List<String> answers = List.of("alice@example.test", "Alex", "alex@example.test",
-                "2026-12-02 10:00", "11:00", "12", "", "n", "1");
+                "2026-12-02", "10:00", "11:00", "12", "", "n", "1");
         for (int step = 0; step <= answers.size(); step++) {
             for (String exit : List.of("CaNcEl\n0\n", "")) {
                 InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
@@ -351,7 +351,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\nalice@example.test\nAlex\nalex@example.test\n"
-                + "2026-12-02 10:00\n11:00\n12\nprojector\nn\n"
+                + "2026-12-02\n10:00\n11:00\n12\nprojector\nn\n"
                 + "BACK\nback\nback\n25\n\n\n1\nUpdated capacity\n0\n";
 
         menu(input, output, customers, List.of(first, second), List.of(), List.of(projector), saved).run();
@@ -373,7 +373,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\nalice@example.test\nAlex\nalex@example.test\n"
-                + "2026-12-02 10:00\n11:00\n12\n\nn\n1\nback\n2\n\n0\n";
+                + "2026-12-02\n10:00\n11:00\n12\n\nn\n1\nback\n2\n\n0\n";
 
         menu(input, output, customers, List.of(first, second), List.of(), List.of(), saved).run();
 
@@ -390,7 +390,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\nalex@example.test\nback\nalice@example.test\nAlex\nalex@example.test\n"
-                + "2026-12-02 10:00\n11:00\n12\n\nn\n1\n\n0\n";
+                + "2026-12-02\n10:00\n11:00\n12\n\nn\n1\n\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
 
@@ -416,7 +416,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\nalice@example.test\nAlex\nalex@example.test\n"
-                + "2026-12-02 10:00\n11:00\n12\n\ny\nback\nn\n1\n\n0\n";
+                + "2026-12-02\n10:00\n11:00\n12\n\ny\nback\nn\n1\n\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
 
@@ -433,8 +433,8 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\nalice@example.test\nAlex\nback\n\nalex@example.test\n"
-                + "2026-12-02 10:00\nback\n\n11:00\n"
-                + "back\nback\n2026-12-02 12:00\n\n13:00\n12\n\nn\n1\n\n0\n";
+                + "2026-12-02\n10:00\nback\n\n11:00\n"
+                + "back\nback\n12:00\n\n13:00\n12\n\nn\n1\n\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
 
@@ -453,7 +453,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         String input = "11\nalice@example.test\nAlex\nalex@example.test\n"
-                + "2026-12-02 10:00\n11:00\n12\nprojector\nback\n-\nn\n1\n\n0\n";
+                + "2026-12-02\n10:00\n11:00\n12\nprojector\nback\n-\nn\n1\n\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(projector), saved).run();
 
@@ -468,7 +468,7 @@ class ConsoleMenuTest {
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        String input = "11\nalice@example.test\nAlex\nalex@example.test\n2026-12-03 9:00\n"
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n2026-12-03\n9:00\n"
                 + "2026-12-04 10:00\n9:00\n8:30\n24:00\n9:30\n12\n\nn\n1\n\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
@@ -489,14 +489,48 @@ class ConsoleMenuTest {
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        String input = "11\nalice@example.test\nAlex\nalex@example.test\n2026-12-03 9:00\n"
-                + "9:30\nback\nback\n2026-12-04 9:00\n\n12\n\nn\n1\n\n0\n";
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n2026-12-03\n9:00\n"
+                + "9:30\nback\nback\nback\n2026-12-04\n9:00\n\n12\n\nn\n1\n\n0\n";
 
         menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
 
         assertEquals(1, saved.size());
         assertEquals(BookingTimeFormat.parse("2026-12-04 9:00"), saved.getFirst().startsAt());
         assertEquals(BookingTimeFormat.parse("2026-12-04 9:30"), saved.getFirst().endsAt());
+    }
+
+    @Test
+    void explicitTodaySelectionUsesTodayAndRetainsItWhenRevisiting() {
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        var before = BookingTimeFormat.parseBookingDate("today");
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\ntoday\n"
+                + "back\n\n9:00\n9:30\n12\n\nn\n1\n\n0\n";
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+        var after = BookingTimeFormat.parseBookingDate("today");
+        assertEquals(1, saved.size());
+        Booking booking = saved.getFirst();
+        assertTrue(booking.startsAt().toLocalDate().equals(before) || booking.startsAt().toLocalDate().equals(after));
+        assertEquals(booking.startsAt().plusMinutes(30), booking.endsAt());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("previous: " + booking.startsAt().toLocalDate()));
+    }
+
+    @Test
+    void dateSelectionDoesNotInferTodayFromATime() {
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n9:00\n2027-01-05\n"
+                + "9:00\n9:30\n12\n\nn\n1\n\n0\n";
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+        assertEquals(1, saved.size());
+        assertEquals(BookingTimeFormat.parse("2027-01-05 9:00"), saved.getFirst().startsAt());
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Enter today or a booking date as YYYY-MM-DD."));
     }
 
     @Test
@@ -576,7 +610,7 @@ class ConsoleMenuTest {
                 booked.id(), OffsetDateTime.parse("2026-12-02T09:00Z"),
                 OffsetDateTime.parse("2026-12-02T10:00Z"), null);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        ConsoleMenu menu = menu("7\n2026-12-02 10:30\n11:30\n"
+        ConsoleMenu menu = menu("7\n2026-12-02\n10:30\n11:30\n"
                         + "12\nPROJECTOR\ny\n0\n", output,
                 new InMemoryCustomerRepository(), List.of(available, booked),
                 List.of(existingBooking), List.of(projector));
@@ -595,7 +629,7 @@ class ConsoleMenuTest {
         Classroom room = new Classroom(UUID.randomUUID(), "Projector Room", 20,
                 java.util.Set.of(projectorUppercase), true);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        ConsoleMenu menu = menu("7\n2026-12-02 10:00\n11:00\n"
+        ConsoleMenu menu = menu("7\n2026-12-02\n10:00\n11:00\n"
                         + "10\nPROJECTOR\ny\n0\n", output, new InMemoryCustomerRepository(),
                 List.of(room), List.of(), List.of(projectorUppercase, projectorLowercase));
 
@@ -609,7 +643,7 @@ class ConsoleMenuTest {
     @Test
     void stopsSearchWhenTimeInputEndsBeforeCapacity() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        ConsoleMenu menu = menu("7\n2026-12-02 10:00\n", output,
+        ConsoleMenu menu = menu("7\n2026-12-02\n10:00\n", output,
                 new InMemoryCustomerRepository());
 
         menu.run();
