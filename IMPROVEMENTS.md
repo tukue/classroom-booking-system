@@ -35,6 +35,6 @@ Cancellation, rescheduling, recurring bookings, authentication, console customer
 
 See [requirements](PROJECT_REQUIREMENTS.md), [scenario](PROJECT_SCENARIO.md), and the [README assessment](README.md#implementation-assessment) for supporting context.
 
-## Web version
+## Further enhancements
 
-See [Rental application web version](WEB_VERSION.md) for the team architecture proposal, reuse of the console design, framework choices, and Docker-to-Supabase migration approach. This work is outside the current console application and course requirements.
+See [Further enhancements](FURTHER_ENHANCEMENTS.md) for the team approach to a web version of the classroom rental application, including reuse of the console design, architecture direction, and managed database hosting.
