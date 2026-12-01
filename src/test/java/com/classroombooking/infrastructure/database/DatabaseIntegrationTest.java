@@ -523,7 +523,7 @@ class DatabaseIntegrationTest {
             BookingUser bookingUser = bookingUsers.findByEmail(bookingUserEmail).orElseThrow();
             assertEquals("Booking Operator", bookingUser.name());
             assertEquals(bookingUser.id(), savedBooking.bookingUserId());
-            assertTrue(outputBytes.toString(StandardCharsets.UTF_8).contains("Booking created:"));
+            assertTrue(outputBytes.toString(StandardCharsets.UTF_8).contains("Booking created successfully."));
 
             BookingRequest conflictingRequest = new BookingRequest(customer.id(), "Booking Operator",
                     bookingUserEmail, room.id(), startsAt, endsAt,

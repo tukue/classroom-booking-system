@@ -55,7 +55,7 @@ class ConsoleMenuTest {
         String display = output.toString(StandardCharsets.UTF_8);
         assertTrue(display.contains("Registered customer Alex Customer."));
         assertTrue(display.contains("Training Room | capacity: 20 | accessible: yes"));
-        assertTrue(display.contains("Booking created:"));
+        assertTrue(display.contains("Booking created successfully."));
         assertTrue(display.contains("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM):"));
         assertTrue(display.contains("End time (Europe/Stockholm, YYYY-MM-DD HH:MM):"));
         assertTrue(display.contains("Goodbye."));
@@ -113,8 +113,16 @@ class ConsoleMenuTest {
         assertEquals(1, saved.size());
         assertEquals(chosen.id(), saved.getFirst().customerId());
         assertEquals(room.id(), saved.getFirst().classroomId());
-        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Booking created:"));
+        assertTrue(output.toString(StandardCharsets.UTF_8).contains("Booking created successfully."));
         assertFalse(output.toString(StandardCharsets.UTF_8).contains("Customer ID:"));
+        String confirmation = output.toString(StandardCharsets.UTF_8);
+        assertTrue(confirmation.contains("Booking reference: " + saved.getFirst().id()));
+        assertTrue(confirmation.contains("Customer: Alex Jones | second@example.test"));
+        assertTrue(confirmation.contains("Classroom: Room A"));
+        assertTrue(confirmation.contains("Start: 2026-12-02 10:00"));
+        assertTrue(confirmation.contains("End: 2026-12-02 11:00"));
+        assertTrue(confirmation.contains("Timezone: Europe/Stockholm"));
+        assertTrue(confirmation.contains("Comments: Workshop"));
     }
 
     @Test
@@ -153,7 +161,7 @@ class ConsoleMenuTest {
             assertTrue(saved.isEmpty());
             String display = output.toString(StandardCharsets.UTF_8);
             assertFalse(display.contains("Booking user name:"));
-            assertFalse(display.contains("Booking created:"));
+            assertFalse(display.contains("Booking created successfully."));
             assertTrue(display.contains("Goodbye."));
         }
     }
@@ -195,7 +203,7 @@ class ConsoleMenuTest {
             assertEquals(customer.id(), saved.getFirst().customerId());
             assertEquals(room.id(), saved.getFirst().classroomId());
             String display = output.toString(StandardCharsets.UTF_8);
-            assertTrue(display.contains("Booking created:"));
+            assertTrue(display.contains("Booking created successfully."));
             assertFalse(display.contains("Error:"), display);
         }
     }
@@ -254,6 +262,57 @@ class ConsoleMenuTest {
                 assertFalse(output.toString(StandardCharsets.UTF_8).contains("Optional comments"));
             }
             assertFalse(output.toString(StandardCharsets.UTF_8).contains("Classroom ID to book:"));
+        }
+    }
+
+    @Test
+    void failedBookingNeverShowsSuccessOrReference() {
+        for (String details : List.of("\noperator@example.test\n", "Operator\n\n")) {
+            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            customers.save(new IndividualCustomer(UUID.randomUUID(), "Anna", "anna@example.test"));
+            Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+            List<Booking> saved = new ArrayList<>();
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            String input = "11\nanna@example.test\n" + details
+                    + "2026-12-02 10:00\n2026-12-02 11:00\n12\n\nn\n1\n\n0\n";
+            menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+            assertTrue(saved.isEmpty());
+            assertFalse(output.toString(StandardCharsets.UTF_8).contains("Booking reference:"));
+            assertFalse(output.toString(StandardCharsets.UTF_8).contains("Booking created successfully."));
+        }
+    }
+
+    @Test
+    void endOfInputBeforeCommentsDoesNotSaveOrConfirmBooking() {
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        customers.save(new IndividualCustomer(UUID.randomUUID(), "Anna", "anna@example.test"));
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nanna@example.test\nOperator\noperator@example.test\n"
+                + "2026-12-02 10:00\n2026-12-02 11:00\n12\n\nn\n1\n";
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+        assertTrue(saved.isEmpty());
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("Booking reference:"));
+        assertFalse(output.toString(StandardCharsets.UTF_8).contains("Booking created successfully."));
+    }
+
+    @Test
+    void confirmationFormatsPersistedTimesAndOmitsEmptyComments() {
+        Customer customer = new IndividualCustomer(UUID.randomUUID(), "Anna", "anna@example.test");
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        for (String comments : java.util.Arrays.asList(null, "", "  ")) {
+            Booking saved = new Booking(UUID.randomUUID(), customer.id(), UUID.randomUUID(), room.id(),
+                    OffsetDateTime.parse("2026-07-01T08:00Z"),
+                    OffsetDateTime.parse("2026-07-01T09:00Z"), comments);
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            ConsoleView view = new ConsoleView(new ByteArrayInputStream(new byte[0]), new PrintStream(output));
+            view.showBookingConfirmation(saved, customer, room);
+            String display = output.toString(StandardCharsets.UTF_8);
+            assertTrue(display.contains("Booking reference: " + saved.id()));
+            assertTrue(display.contains("Start: 2026-07-01 10:00"));
+            assertTrue(display.contains("End: 2026-07-01 11:00"));
+            assertFalse(display.contains("Comments:"));
         }
     }
 
