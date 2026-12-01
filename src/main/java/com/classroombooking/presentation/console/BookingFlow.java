@@ -139,6 +139,7 @@ final class BookingFlow {
                         endDateTime(), Integer.parseInt(answers.get(Step.CAPACITY).strip()),
                         answers.get(Step.EQUIPMENT), view.parseYesNo(answers.get(Step.ACCESSIBILITY)), value);
                 view.showBookingConfirmation(booking, customer, classroom);
+                view.readText("Press Enter to return to the menu: ");
                 return;
             }
             next();

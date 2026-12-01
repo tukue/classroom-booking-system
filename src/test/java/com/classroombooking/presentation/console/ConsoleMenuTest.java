@@ -534,6 +534,35 @@ class ConsoleMenuTest {
     }
 
     @Test
+    void showsSavedBookingConfirmationBeforeWaitingAndReturningToMenu() {
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n2027-01-05\n"
+                + "9:00\n9:30\n12\n\nn\n1\n\n\n2\n0\n";
+
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+
+        assertEquals(1, saved.size());
+        String display = output.toString(StandardCharsets.UTF_8);
+        int confirmation = display.indexOf("Booking confirmation");
+        int reference = display.indexOf("Booking reference: " + saved.getFirst().id());
+        int pause = display.indexOf("Press Enter to return to the menu:");
+        int nextMenu = display.indexOf("Classroom Rental App", confirmation);
+        assertTrue(confirmation >= 0);
+        assertTrue(reference > confirmation);
+        assertTrue(pause > reference);
+        assertTrue(nextMenu > pause);
+        assertTrue(display.substring(confirmation, pause).contains("Classroom: Room A"));
+        assertTrue(display.substring(confirmation, pause).contains("End: 2027-01-05 09:30"));
+        // The next menu action is still read after the acknowledgement.
+        assertTrue(display.substring(nextMenu).contains(customer.id() + " | Alice | alice@example.test"));
+        assertTrue(display.contains("Goodbye."));
+    }
+
+    @Test
     void displaysEmptyAndCommentedBookingSchedules() {
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
         try (PrintStream output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8)) {

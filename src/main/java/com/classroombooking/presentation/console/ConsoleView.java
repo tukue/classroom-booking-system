@@ -253,6 +253,7 @@ public final class ConsoleView {
     }
 
     void showBookingConfirmation(Booking booking, Customer customer, Classroom classroom) {
+        showMessage("\nBooking confirmation");
         showMessage("Booking created successfully.");
         showMessage("Booking reference: " + booking.id());
         showMessage("Customer: " + customer.name() + " | " + customer.email());

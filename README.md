@@ -114,7 +114,7 @@ When creating a booking (option 11), find the customer by name or email instead 
 
 During booking creation, every prompt accepts `back` to return to the previous step and `cancel` to return to the menu without saving. Back at the customer search returns to the menu; Back in multiple customer matches returns to the search. Numbered selections also accept `0` to cancel. Previous field values are shown when revisited; Enter keeps them, and `-` clears optional equipment or comments. Invalid answers repeat the current prompt. Available rooms are recalculated after requirements change. If no room matches, Back returns to the requirements so they can be revised.
 
-After a booking is saved, the console displays its booking reference, customer name and email, classroom name, start and end times in `Europe/Stockholm`, and any comments.
+After a booking is saved, the console displays its booking reference, customer name and email, classroom name, start and end times in `Europe/Stockholm`, and any comments. The confirmation stays on screen until Enter is pressed to return to the menu.
 
 Stop PostgreSQL with:
 

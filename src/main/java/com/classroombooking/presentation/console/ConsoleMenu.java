@@ -200,7 +200,7 @@ public final class ConsoleMenu {
         }
         String startsAt = BookingTimeFormat.format(BookingTimeFormat.parseStartTime(date, startTime));
         String endTime = view.readText("End time (same day, H:MM or HH:MM): ");
-        if (startsAt == null || endTime == null) {
+        if (endTime == null) {
             return;
         }
         String endsAt = BookingTimeFormat.format(BookingTimeFormat.parseEndTime(startsAt, endTime));
