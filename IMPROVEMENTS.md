@@ -37,4 +37,4 @@ See [requirements](PROJECT_REQUIREMENTS.md), [scenario](PROJECT_SCENARIO.md), an
 
 ## Web version
 
-See [Web version](WEB_VERSION.md) for the proposed web application, reuse of the console design, framework choices, and Docker-to-Supabase migration plan. This work is outside the current console application and course requirements.
+See [Rental application web version](WEB_VERSION.md) for the team architecture proposal, reuse of the console design, framework choices, and Docker-to-Supabase migration approach. This work is outside the current console application and course requirements.
