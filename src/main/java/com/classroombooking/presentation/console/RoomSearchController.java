@@ -29,6 +29,10 @@ public final class RoomSearchController {
         return requirementsFactory.findAllEquipment();
     }
 
+    void validateEquipment(String names) {
+        requirementsFactory.create(1, names, false);
+    }
+
     public List<Classroom> findAvailableRooms(String startsAt, String endsAt, int requiredCapacity,
                                              String equipmentNames, boolean accessibilityRequired) {
         var requirements = requirementsFactory.create(requiredCapacity, equipmentNames, accessibilityRequired);
