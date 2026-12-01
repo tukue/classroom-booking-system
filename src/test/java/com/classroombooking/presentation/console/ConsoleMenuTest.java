@@ -488,6 +488,7 @@ class ConsoleMenuTest {
         menu.run();
 
         String display = output.toString(StandardCharsets.UTF_8);
+        assertTrue(display.contains("Classroom Rental App"));
         assertTrue(display.contains("No customers registered."));
         assertTrue(display.contains("Registered customer Acme Ltd."));
         assertTrue(display.contains("Registered customer Alex Customer."));

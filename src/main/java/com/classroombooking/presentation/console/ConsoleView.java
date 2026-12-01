@@ -32,7 +32,7 @@ public final class ConsoleView {
 
     int readMenuChoice(boolean classroomsEnabled, boolean roomSearchEnabled,
                        boolean bookingSchedulesEnabled, boolean bookingCreationEnabled) {
-        output.println("\nClassroom Booking System");
+        output.println("\nClassroom Rental App");
         output.println("1. Register customer");
         output.println("2. List customers");
         if (classroomsEnabled) {

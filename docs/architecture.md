@@ -1,4 +1,4 @@
-# Classroom Booking System Architecture
+# Classroom Rental App Architecture
 
 The application is a console-based Java program using MVC at the presentation boundary, with a small DDD-inspired domain model. Application services coordinate use cases, repository interfaces abstract persistence, JDBC repository classes execute SQL, and a relational database stores customers, booking users, classrooms, equipment, and bookings.
 

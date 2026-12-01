@@ -67,7 +67,7 @@ public final class Main {
             }
             return 1;
         }
-        output.println("Classroom Booking System database is ready.");
+        output.println("Classroom Rental App database is ready.");
         application.run();
         return 0;
     }

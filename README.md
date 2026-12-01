@@ -1,4 +1,4 @@
-# Classroom Booking System
+# Classroom Rental App
 
 A Java 25 console application for managing classroom availability and bookings for a facility with 20 training rooms. Customers may be companies or individuals. The system is designed to validate classroom capacity, equipment, accessibility, and booking conflicts, and persist data in PostgreSQL through JDBC.
 
