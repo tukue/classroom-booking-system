@@ -53,7 +53,7 @@ Booking cancellation, rescheduling, recurrence, authentication, customer editing
 - Docker Compose for the local database
 - JUnit 5 and JaCoCo for testing and line-coverage enforcement
 
-## Run locally (WSL)
+## Run locally
 
 1. Copy `.env.example` to `.env` and set a non-empty `POSTGRES_PASSWORD`.
 2. Start PostgreSQL:
@@ -62,14 +62,33 @@ Booking cancellation, rescheduling, recurrence, authentication, customer editing
    docker compose up -d database
    ```
 
-3. Export the `.env` settings into the shell and initialize/check the database:
+3. Export Java 25 and the `.env` settings, then run the app.
+
+   **Git Bash (Windows):**
 
    ```bash
+   export JAVA_HOME="C:/Program Files/Java/jdk-25.0.4.1"
+   export PATH="$JAVA_HOME/bin:$PATH"
+   export POSTGRES_DB=classroom_booking
+   export POSTGRES_USER=classroom_app
+   export POSTGRES_PASSWORD=<your_password>
+   export POSTGRES_PORT=5435
+   export POSTGRES_HOST=localhost
+   mvn compile exec:java
+   ```
+
+   **WSL:**
+
+   ```bash
+   export JAVA_HOME="/mnt/c/Program Files/Java/jdk-25.0.4.1"
+   export PATH="$JAVA_HOME/bin:$PATH"
    set -a && source .env && set +a
    mvn compile exec:java
    ```
 
-The local PostgreSQL port is `5433`. On startup, the application initializes the schema and applies idempotent seed data. The 20 seeded classrooms and their attributes are demonstration inventory; replace them with the facility's verified inventory when available. The application supports classroom creation and deletion, so 20 is not enforced as a fixed maximum.
+   If multiple Java versions are installed, always export `JAVA_HOME` pointing to Java 25 before running Maven. Maven uses `JAVA_HOME` to determine the Java runtime; without it set correctly, the build fails with `release version 25 not supported` or `UnsupportedClassVersionError`.
+
+The local PostgreSQL port is `5435`. On startup, the application initializes the schema and applies idempotent seed data. The 20 seeded classrooms and their attributes are demonstration inventory; replace them with the facility's verified inventory when available. The application supports classroom creation and deletion, so 20 is not enforced as a fixed maximum.
 
 ## Console features
 
