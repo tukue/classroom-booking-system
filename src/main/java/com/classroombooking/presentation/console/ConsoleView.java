@@ -204,6 +204,19 @@ public final class ConsoleView {
         };
     }
 
+    void showBookingConfirmation(Booking booking, Customer customer, Classroom classroom) {
+        showMessage("Booking created successfully.");
+        showMessage("Booking reference: " + booking.id());
+        showMessage("Customer: " + customer.name() + " | " + customer.email());
+        showMessage("Classroom: " + classroom.name());
+        showMessage("Start: " + BookingTimeFormat.format(booking.startsAt()));
+        showMessage("End: " + BookingTimeFormat.format(booking.endsAt()));
+        showMessage("Timezone: Europe/Stockholm");
+        if (booking.comments() != null && !booking.comments().isBlank()) {
+            showMessage("Comments: " + booking.comments());
+        }
+    }
+
     void showBookings(List<Booking> bookings) {
         if (bookings.isEmpty()) {
             showMessage("No upcoming bookings found.");

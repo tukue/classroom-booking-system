@@ -239,10 +239,13 @@ public final class ConsoleMenu {
             return;
         }
         String comments = view.readText("Optional comments (press Enter for none): ");
+        if (comments == null) {
+            return;
+        }
         var booking = bookingController.createBooking(customerId, bookingUserName, bookingUserEmail,
                 selectedRoom.id().toString(), startsAt, endsAt, capacity, requiredEquipment,
                 accessibilityRequired, comments);
-        view.showMessage("Booking created: " + booking.id() + ".");
+        view.showBookingConfirmation(booking, selectedCustomer, selectedRoom);
     }
 
 }
