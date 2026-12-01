@@ -109,6 +109,8 @@ End time (Europe/Stockholm, YYYY-MM-DD HH:MM):   2026-12-01 10:30
 
 Schedules use the same local format. The application applies the winter/summer offset automatically and keeps `OffsetDateTime`/PostgreSQL `TIMESTAMPTZ` internally; existing database data needs no migration. Invalid dates, seconds, and the missing/repeated local times during clock changes are rejected with a clear message. This console format is a usability choice, not an additional course requirement.
 
+When creating a booking (option 11), find the customer by name or email instead of entering a customer UUID. Names support partial, case-insensitive matches; email matching is case-insensitive and exact. If several customers match, select a numbered result. Enter `0` to cancel customer selection. Equipment names also ignore letter case; for example, `projector, whiteboard` matches `PROJECTOR` and `WHITEBOARD`.
+
 Stop PostgreSQL with:
 
 ```bash

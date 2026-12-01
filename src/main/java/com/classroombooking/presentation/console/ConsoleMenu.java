@@ -201,7 +201,7 @@ public final class ConsoleMenu {
         }
         int capacity = view.readInteger("Required capacity: ");
         view.showEquipmentOptions(roomSearchController.findAllEquipment());
-        String requiredEquipment = view.readText("Required equipment (comma-separated, optional): ");
+        String requiredEquipment = view.readText("Required equipment (comma-separated, case-insensitive, optional): ");
         if (requiredEquipment == null) {
             return;
         }
@@ -212,13 +212,16 @@ public final class ConsoleMenu {
 
     private void createBooking() {
         var customers = customerController.findAllCustomers();
-        view.showCustomers(customers);
         if (customers.isEmpty()) {
             view.showError("Register a customer before creating a booking.");
             return;
         }
 
-        String customerId = view.readText("Customer ID: ");
+        Customer selectedCustomer = view.selectBookingCustomer(customers);
+        if (selectedCustomer == null) {
+            return;
+        }
+        String customerId = selectedCustomer.id().toString();
         String bookingUserName = view.readText("Booking user name: ");
         String bookingUserEmail = view.readText("Booking user email: ");
         String startsAt = view.readText("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
@@ -230,7 +233,7 @@ public final class ConsoleMenu {
 
         int capacity = view.readInteger("Required capacity: ");
         view.showEquipmentOptions(roomSearchController.findAllEquipment());
-        String requiredEquipment = view.readText("Required equipment (comma-separated, optional): ");
+        String requiredEquipment = view.readText("Required equipment (comma-separated, case-insensitive, optional): ");
         if (requiredEquipment == null) {
             return;
         }

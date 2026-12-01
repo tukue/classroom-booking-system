@@ -86,6 +86,50 @@ public final class ConsoleView {
         return readId("Classroom", "classroom");
     }
 
+    Customer selectBookingCustomer(List<Customer> customers) {
+        while (true) {
+            String query = readText("Customer name or email (0 to cancel): ");
+            if (query == null || query.strip().equals("0")) {
+                return null;
+            }
+            if (query.isBlank()) {
+                showError("Enter a customer name or email.");
+                continue;
+            }
+            String search = query.strip().toLowerCase(Locale.ROOT);
+            List<Customer> matches = customers.stream()
+                    .filter(customer -> customer.email().equalsIgnoreCase(search)
+                            || customer.name().toLowerCase(Locale.ROOT).contains(search))
+                    .toList();
+            if (matches.isEmpty()) {
+                showMessage("No matching customers. Try another name or email, or 0 to cancel.");
+                continue;
+            }
+            Customer selected;
+            if (matches.size() == 1) {
+                selected = matches.getFirst();
+            } else {
+                for (int i = 0; i < matches.size(); i++) {
+                    Customer customer = matches.get(i);
+                    output.printf("%d. %s | %s%n", i + 1, customer.name(), customer.email());
+                }
+                int choice;
+                do {
+                    choice = readInteger("Select customer (0 to cancel): ");
+                    if (choice == 0) {
+                        return null;
+                    }
+                    if (choice < 1 || choice > matches.size()) {
+                        showError("Choose one of the listed customers.");
+                    }
+                } while (choice < 1 || choice > matches.size());
+                selected = matches.get(choice - 1);
+            }
+            showMessage("Selected customer: " + selected.name() + " | " + selected.email());
+            return selected;
+        }
+    }
+
     UUID readCustomerId() {
         return readId("Customer", "customer");
     }

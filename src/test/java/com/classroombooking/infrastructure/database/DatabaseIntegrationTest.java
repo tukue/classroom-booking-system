@@ -482,7 +482,7 @@ class DatabaseIntegrationTest {
                 requirementsFactory);
         ClassroomController classroomController = createClassroomController(databaseManager);
         CustomerController customerController = new CustomerController(new CustomerService(customers));
-        String input = "11\n" + customer.id() + "\nBooking Operator\n" + bookingUserEmail + "\n"
+        String input = "11\n" + customer.email() + "\nBooking Operator\n" + bookingUserEmail + "\n"
                 + "2026-12-03 10:00\n2026-12-03 11:00\n20\nPROJECTOR\ny\n" + room.id()
                 + "\nAllergy: peanuts\n0\n";
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
