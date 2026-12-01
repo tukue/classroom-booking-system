@@ -1,9 +1,13 @@
 package com.classroombooking.presentation.console;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.format.SignStyle;
+import java.time.temporal.ChronoField;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
 import java.util.Locale;
@@ -15,19 +19,51 @@ final class BookingTimeFormat {
             .ofPattern("uuuu-MM-dd HH:mm", Locale.ROOT)
             .withResolverStyle(ResolverStyle.STRICT);
 
+    private static final DateTimeFormatter TIME_INPUT = new DateTimeFormatterBuilder()
+            .appendValue(ChronoField.HOUR_OF_DAY, 1, 2, SignStyle.NOT_NEGATIVE)
+            .appendPattern(":mm")
+            .toFormatter(Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT);
+
+    private static final DateTimeFormatter INPUT_FORMAT = new DateTimeFormatterBuilder()
+            .appendPattern("uuuu-MM-dd ")
+            .append(TIME_INPUT)
+            .toFormatter(Locale.ROOT)
+            .withResolverStyle(ResolverStyle.STRICT);
+
     private BookingTimeFormat() {
     }
 
     static OffsetDateTime parse(String input) {
         LocalDateTime localTime;
         try {
-            localTime = LocalDateTime.parse(input == null ? "" : input.strip(), FORMAT);
+            localTime = LocalDateTime.parse(input == null ? "" : input.strip(), INPUT_FORMAT);
         } catch (DateTimeParseException exception) {
             throw new IllegalArgumentException(
-                    "Enter date and time in Europe/Stockholm as YYYY-MM-DD HH:MM, for example 2026-12-01 09:00.",
+                    "Enter date and time in Europe/Stockholm as YYYY-MM-DD HH:MM, for example 2026-12-01 9:00 or 2026-12-01 09:00.",
                     exception);
         }
 
+        return resolve(localTime);
+    }
+
+    static OffsetDateTime parseEndTime(String startInput, String endInput) {
+        OffsetDateTime start = parse(startInput);
+        LocalTime endTime;
+        try {
+            endTime = LocalTime.parse(endInput == null ? "" : endInput.strip(), TIME_INPUT);
+        } catch (DateTimeParseException exception) {
+            throw new IllegalArgumentException("Enter only the end time as H:MM or HH:MM, for example 11:30.",
+                    exception);
+        }
+        OffsetDateTime end = resolve(start.toLocalDate().atTime(endTime));
+        if (!start.isBefore(end)) {
+            throw new IllegalArgumentException("Booking end must be after its start on the same day.");
+        }
+        return end;
+    }
+
+    private static OffsetDateTime resolve(LocalDateTime localTime) {
         // Avoid Java's default adjustment of missing/repeated times when the clocks change.
         var offsets = FACILITY_ZONE.getRules().getValidOffsets(localTime);
         if (offsets.isEmpty()) {

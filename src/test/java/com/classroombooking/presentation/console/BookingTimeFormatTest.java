@@ -11,6 +11,46 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BookingTimeFormatTest {
     @Test
+    void endTimeUsesStartDateAndAcceptsSingleDigitHours() {
+        assertEquals(OffsetDateTime.parse("2026-12-03T09:30+01:00"),
+                BookingTimeFormat.parseEndTime("2026-12-03 9:00", "9:30"));
+        assertEquals(OffsetDateTime.parse("2026-07-01T11:30+02:00"),
+                BookingTimeFormat.parseEndTime("2026-07-01 09:00", " 11:30 "));
+    }
+
+    @Test
+    void endTimeRejectsDatesOvernightAndEqualOrEarlierTimes() {
+        for (String end : Arrays.asList(null, "", "2026-12-04 11:00", "9:00", "8:59", "0:30", "24:00", "11:3", "11:30:00")) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> BookingTimeFormat.parseEndTime("2026-12-03 9:00", end), String.valueOf(end));
+        }
+        assertThrows(IllegalArgumentException.class,
+                () -> BookingTimeFormat.parseEndTime("2026-03-29 1:00", "2:30"));
+        assertThrows(IllegalArgumentException.class,
+                () -> BookingTimeFormat.parseEndTime("2026-10-25 1:00", "2:30"));
+    }
+
+    @Test
+    void acceptsSingleDigitHoursAndKeepsPaddedDisplay() {
+        for (String time : java.util.List.of("9:00", "9:30", "0:05")) {
+            OffsetDateTime parsed = BookingTimeFormat.parse("2026-12-03 " + time);
+            String padded = "2026-12-03 0" + time;
+            assertEquals(BookingTimeFormat.parse(padded), parsed);
+            assertEquals(padded, BookingTimeFormat.format(parsed));
+        }
+    }
+
+    @Test
+    void flexibleHoursStillRejectMalformedOrOutOfRangeTimes() {
+        for (String time : java.util.List.of("009:00", "9:0", "+9:00", "-9:00", "9:60", "24:00", "9:00:00")) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> BookingTimeFormat.parse("2026-12-03 " + time), time);
+        }
+        assertThrows(IllegalArgumentException.class, () -> BookingTimeFormat.parse("2026-03-29 2:30"));
+        assertThrows(IllegalArgumentException.class, () -> BookingTimeFormat.parse("2026-10-25 2:30"));
+    }
+
+    @Test
     void parsesStockholmWinterAndSummerTimesWithoutSeconds() {
         assertEquals(OffsetDateTime.parse("2026-12-01T09:00+01:00"),
                 BookingTimeFormat.parse("2026-12-01 09:00"));

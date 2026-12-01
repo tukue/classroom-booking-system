@@ -100,11 +100,11 @@ Use the menu to:
 - Create a booking for a registered customer, with a booking-user identity and optional comments.
 - View upcoming bookings by classroom, by customer, or across the system.
 
-Enter booking and search times as **`YYYY-MM-DD HH:MM`**, using the `Europe/Stockholm` timezone. Seconds and timezone offsets are not entered:
+Enter the booking or search **start date and time** as `YYYY-MM-DD H:MM` or `YYYY-MM-DD HH:MM`, using the `Europe/Stockholm` timezone. Enter only the **end time** as `H:MM` or `HH:MM`; its date is taken from the start automatically. The end must be later on the same day. Single-digit hours such as `9:00` are accepted; displayed times use two-digit hours. Seconds and timezone offsets are not entered:
 
 ```text
-Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): 2026-12-01 09:00
-End time (Europe/Stockholm, YYYY-MM-DD HH:MM):   2026-12-01 10:30
+Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): 2026-12-03 9:00
+End time (same day, H:MM or HH:MM): 11:30
 ```
 
 Schedules use the same local format. The application applies the winter/summer offset automatically and keeps `OffsetDateTime`/PostgreSQL `TIMESTAMPTZ` internally; existing database data needs no migration. Invalid dates, seconds, and the missing/repeated local times during clock changes are rejected with a clear message. This console format is a usability choice, not an additional course requirement.
@@ -145,7 +145,7 @@ The automated console test exercises customer registration, qualifying-room sele
 mvn test
 ```
 
-Valid console test inputs use `YYYY-MM-DD HH:MM`, for example `2026-12-01 09:00`, in `Europe/Stockholm`. Expected domain/database timestamps also omit seconds in their test literals but retain an offset, for example `2026-12-01T09:00+01:00`, because they represent stored instants. Explicit seconds remain only in tests for rejected console input, sub-minute cutoff boundaries, and minute-only display of existing precise timestamps.
+Valid console test inputs use a start date and time such as `2026-12-01 9:00`, followed by an end time such as `10:30` on the same day in `Europe/Stockholm`. Expected domain/database timestamps also omit seconds in their test literals but retain an offset, for example `2026-12-01T09:00+01:00`, because they represent stored instants. Explicit seconds remain only in tests for rejected console input, sub-minute cutoff boundaries, and minute-only display of existing precise timestamps.
 
 Database integration tests are skipped by default; `mvn test` alone does not verify PostgreSQL behavior. To use an already configured **development/test database** instead of the isolated runner, start PostgreSQL and load `.env`:
 

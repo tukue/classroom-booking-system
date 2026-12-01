@@ -189,10 +189,11 @@ public final class ConsoleMenu {
 
     private void searchAvailableClassrooms() {
         String startsAt = view.readText("Start time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
-        String endsAt = view.readText("End time (Europe/Stockholm, YYYY-MM-DD HH:MM): ");
-        if (startsAt == null || endsAt == null) {
+        String endTime = view.readText("End time (same day, H:MM or HH:MM): ");
+        if (startsAt == null || endTime == null) {
             return;
         }
+        String endsAt = BookingTimeFormat.format(BookingTimeFormat.parseEndTime(startsAt, endTime));
         int capacity = view.readInteger("Required capacity: ");
         view.showEquipmentOptions(roomSearchController.findAllEquipment());
         String requiredEquipment = view.readText("Required equipment (comma-separated, case-insensitive, optional): ");
