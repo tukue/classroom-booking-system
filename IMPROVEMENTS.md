@@ -35,6 +35,6 @@ Cancellation, rescheduling, recurring bookings, authentication, console customer
 
 See [requirements](PROJECT_REQUIREMENTS.md), [scenario](PROJECT_SCENARIO.md), and the [README assessment](README.md#implementation-assessment) for supporting context.
 
-## Future enhancements
+## Web version
 
-See [Future enhancements for the web version](FUTURE_ENHANCEMENTS.md) for the proposed web application, reuse of the console design, framework choices, and Docker-to-Supabase migration plan. This work is outside the current console application and course requirements.
+See [Web version](WEB_VERSION.md) for the proposed web application, reuse of the console design, framework choices, and Docker-to-Supabase migration plan. This work is outside the current console application and course requirements.

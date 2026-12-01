@@ -1,10 +1,10 @@
-# Future enhancements for the web version
+# Web version
 
-Status: proposed, outside the current console application and course requirements. Develop a web version by reusing the console application's domain model, application services, repository interfaces, and PostgreSQL rules. Keep the console interface available as another presentation adapter. The following frameworks and migration steps describe future work; they are not implemented features.
+Status: proposed, outside the current console application and course requirements. Develop a web version by reusing the console application's domain model, application services, repository interfaces, and PostgreSQL rules. Keep the console interface available as another presentation adapter. The following frameworks and migration steps describe the proposed implementation; they are not implemented features.
 
 ## Reuse the existing design
 
-| Existing component | Role in the future web version |
+| Existing component | Role in the web version |
 | --- | --- |
 | Domain records and customer abstractions | Reuse customer, classroom, booking, equipment, and room-requirement rules independently of the user interface. |
 | `CustomerService`, `ClassroomService`, `RoomSearchService`, `BookingService`, and `BookingScheduleService` | Share application use cases between console and web controllers. Add authorization and transaction coordination at the application boundary as needed. |
@@ -26,7 +26,7 @@ Replace static `DatabaseManager` access with an injected connection provider. Ma
 
 Map authenticated identities to booking users and enforce customer ownership and staff permissions on the backend. Supabase Auth is an optional identity provider; a JWT received by the Java backend does not automatically establish a user's identity for JDBC database policies.
 
-## Future migration from Docker PostgreSQL to Supabase
+## Migration from Docker PostgreSQL to Supabase
 
 Supabase would host the deployed web application's PostgreSQL database; the Java web backend still needs application hosting. Keep Docker PostgreSQL for isolated local development and CI. The current `DatabaseConfig` already supports `JDBC_URL`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`, allowing a database migration independently of the web interface.
 
