@@ -36,6 +36,7 @@ final class BookingFlow {
     private Customer customer;
     private Classroom classroom;
     private Step step = Step.CUSTOMER;
+    private boolean revisingTimes;
 
     BookingFlow(CustomerController customers, RoomSearchController rooms,
                 BookingController bookings, ConsoleView view) {
@@ -70,15 +71,8 @@ final class BookingFlow {
                         view.parseYesNo(answers.get(Step.ACCESSIBILITY)));
                 if (available.isEmpty()) {
                     view.showMessage("No available classrooms match those requirements.");
-                    var navigation = view.readBookingInput("Enter back to change requirements (0 to cancel)");
-                    if (navigation.action() == ConsoleInput.Action.CANCEL
-                            || (navigation.action() == ConsoleInput.Action.ANSWER
-                            && navigation.value().strip().equals("0"))) {
-                        cancel();
+                    if (!reviseUnavailableBooking()) {
                         return;
-                    }
-                    if (navigation.action() == ConsoleInput.Action.BACK) {
-                        previous();
                     }
                     continue;
                 }
@@ -181,7 +175,42 @@ final class BookingFlow {
                 startDateTime(), answers.get(Step.END)));
     }
 
+    private boolean reviseUnavailableBooking() {
+        view.showMessage("1. Change date or time");
+        view.showMessage("2. Change room requirements");
+        view.showMessage("0. Cancel booking");
+        while (true) {
+            var input = view.readBookingInput("Choose an option (0 to cancel)");
+            if (input.action() == ConsoleInput.Action.CANCEL
+                    || (input.action() == ConsoleInput.Action.ANSWER && input.value().strip().equals("0"))) {
+                cancel();
+                return false;
+            }
+            if (input.action() == ConsoleInput.Action.BACK) {
+                previous();
+                return true;
+            }
+            switch (input.value().strip()) {
+                case "1" -> {
+                    revisingTimes = true;
+                    step = Step.DATE;
+                    return true;
+                }
+                case "2" -> {
+                    step = Step.CAPACITY;
+                    return true;
+                }
+                default -> view.showError("Choose 1 to change date/time, 2 to change requirements, or 0 to cancel.");
+            }
+        }
+    }
+
     private void next() {
+        if (step == Step.END && revisingTimes) {
+            revisingTimes = false;
+            step = Step.ROOM;
+            return;
+        }
         step = Step.values()[step.ordinal() + 1];
     }
 
