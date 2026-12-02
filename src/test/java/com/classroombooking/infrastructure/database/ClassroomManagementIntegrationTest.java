@@ -146,7 +146,7 @@ class ClassroomManagementIntegrationTest {
                 0
                 """.formatted(original.name(), original.name(), UUID.randomUUID()));
         assertTrue(output.contains("Seating capacity must be a whole number."));
-        assertTrue(output.contains("Unknown equipment"));
+        assertTrue(output.contains("Equipment not registered"));
         assertTrue(output.contains("A classroom with that name already exists."));
         assertTrue(output.contains("Classroom name must not be blank."));
         assertTrue(output.contains("Enter yes or no for accessibility."));

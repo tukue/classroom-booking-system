@@ -1,5 +1,6 @@
 package com.classroombooking.application.roomsearch;
 
+import com.classroombooking.application.equipment.EquipmentNotRegisteredException;
 import com.classroombooking.domain.model.Equipment;
 import com.classroombooking.domain.model.RoomRequirements;
 import com.classroombooking.domain.repository.EquipmentRepository;
@@ -34,7 +35,8 @@ public final class RoomRequirementsFactory {
         if (input == null || input.isBlank()) {
             return Set.of();
         }
-        Map<String, List<Equipment>> catalog = equipmentRepository.findAll().stream()
+        List<Equipment> available = equipmentRepository.findAll();
+        Map<String, List<Equipment>> catalog = available.stream()
                 .collect(Collectors.groupingBy(equipment -> normalize(equipment.name())));
         Set<Equipment> selected = new LinkedHashSet<>();
         for (String item : input.split(",")) {
@@ -44,7 +46,7 @@ public final class RoomRequirementsFactory {
             String name = normalize(item);
             List<Equipment> matches = catalog.get(name);
             if (matches == null) {
-                throw new IllegalArgumentException("Unknown equipment: " + item.strip());
+                throw new EquipmentNotRegisteredException();
             }
             if (matches.size() > 1) {
                 throw new IllegalArgumentException("Equipment name is ambiguous: " + item.strip());

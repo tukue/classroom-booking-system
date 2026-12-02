@@ -1,5 +1,6 @@
 package com.classroombooking.application.roomsearch;
 
+import com.classroombooking.application.equipment.EquipmentNotRegisteredException;
 import com.classroombooking.domain.model.Equipment;
 import org.junit.jupiter.api.Test;
 
@@ -38,9 +39,17 @@ class RoomRequirementsFactoryTest {
 
     @Test
     void rejectsUnknownEquipmentInsteadOfDroppingRequirement() {
-        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+        EquipmentNotRegisteredException error = assertThrows(EquipmentNotRegisteredException.class,
                 () -> factory.create(12, "projector, microphone", false));
-        assertEquals("Unknown equipment: microphone", error.getMessage());
+        assertEquals("Equipment not registered", error.getMessage());
+    }
+
+    @Test
+    void emptyEquipmentCatalogReportsEquipmentNotRegistered() {
+        RoomRequirementsFactory emptyCatalog = new RoomRequirementsFactory(List::of);
+        var error = assertThrows(EquipmentNotRegisteredException.class,
+                () -> emptyCatalog.create(12, "projector", false));
+        assertEquals("Equipment not registered", error.getMessage());
     }
 
     @Test
