@@ -35,6 +35,27 @@ Cancellation, rescheduling, recurring bookings, authentication, console customer
 
 See [requirements](PROJECT_REQUIREMENTS.md), [scenario](PROJECT_SCENARIO.md), and the [README assessment](README.md#implementation-assessment) for supporting context.
 
+## Console customer experience improvements
+
+The existing menu remains familiar while the booking flow reduces manual identifier entry and preserves progress. These changes apply to the console presentation; shared booking services, repository contracts, and PostgreSQL constraints continue to enforce the same rules.
+
+| Improvement | Current behavior | Benefit and scope |
+| --- | --- | --- |
+| Customer lookup | Create booking (11) searches by name or exact email, ignoring case. Partial names and numbered matches are supported. | Customers do not copy UUIDs to create a booking. Upcoming bookings by customer (9) still uses a customer UUID. |
+| Numbered classroom selection | Create booking (11) selects from available rooms; classroom bookings (8) and Update classroom (5) select from the displayed inventory. | The displayed number maps to the actual classroom UUID internally. Out-of-range choices retry; numbers are positions in the current list, not permanent room IDs. |
+| Input recovery | Booking creation repeats the invalid prompt and retains earlier answers. | A typo does not restart the booking. This behavior is specific to the guided booking flow; other administration forms do not yet retain individual fields after validation errors. |
+| Back and Cancel | Booking prompts accept `back` and `cancel`. Numbered selections also accept `0` to cancel. Enter keeps a previous answer when revisiting a field. | Customers can revise an unsaved booking. Back from the first booking step returns to the menu. Administration forms have not all adopted this navigation. |
+| Booking confirmation | A successful save displays the booking reference, customer, classroom, times, timezone, and optional comments. Enter returns to the menu. | The customer can read the saved result before the menu reappears. Failed or cancelled bookings do not show a success reference. |
+| No availability | The separate `feature/no-availability-recovery` branch adds Change date or time, Change room requirements, and Cancel. This branch currently provides Back to revise requirements. | The separate enhancement retains customer details and unchanged times or requirements, then checks availability again. It remains pending integration into this branch. |
+
+Booking dates are selected explicitly as `today` (Europe/Stockholm) or `YYYY-MM-DD`. Start and end times accept `9:00` or `09:00`; both share the selected date, and the end must be later that day.
+
+### Database integration and verification
+
+Production startup wires the console controllers to application services and JDBC repositories. Classroom updates use the selected room's UUID to update PostgreSQL, and bookings are confirmed only after the repository completes its save transaction. The numbered selection is a console convenience; it does not change primary keys or require a database migration.
+
+Console tests verify selection, invalid answers, navigation, confirmation, and recovery without a database. Database integration tests exercise the real JDBC path and persistence across reloads. `bash scripts/verify-db.sh` runs these checks against an isolated Docker PostgreSQL database; ordinary `mvn test` skips database integration tests. Test results are reported per run rather than inferred from the historical verification counts above.
+
 ## Further enhancements
 
 See [Further enhancements](FURTHER_ENHANCEMENTS.md) for the team approach to a web version of the classroom rental application, including reuse of the console design, architecture direction, and managed database hosting.

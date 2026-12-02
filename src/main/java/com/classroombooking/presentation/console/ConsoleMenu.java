@@ -173,9 +173,9 @@ public final class ConsoleMenu {
     }
 
     private void updateClassroom() {
-        UUID classroomId = view.readClassroomId();
-        if (classroomId != null) {
-            saveClassroom(classroomId);
+        Classroom selected = view.selectClassroom(classroomController.listClassrooms());
+        if (selected != null) {
+            saveClassroom(selected.id());
         }
     }
 

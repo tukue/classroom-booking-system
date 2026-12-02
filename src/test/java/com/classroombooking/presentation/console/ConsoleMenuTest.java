@@ -563,6 +563,41 @@ class ConsoleMenuTest {
     }
 
     @Test
+    void updatesNumberedClassroomAfterInvalidSelection() {
+        Classroom first = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        Classroom second = new Classroom(UUID.randomUUID(), "Room B", 30, java.util.Set.of(), false);
+        List<Classroom> inventory = new ArrayList<>(List.of(first, second));
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        ConsoleView view = new ConsoleView(new ByteArrayInputStream(
+                "5\n11\n2\nUpdated Room B\n40\n\ny\n0\n".getBytes(StandardCharsets.UTF_8)), new PrintStream(output));
+        var controller = new ClassroomController(new ClassroomService(new InMemoryClassroomRepository(inventory), List::of));
+        new ConsoleMenu(controller, new CustomerController(new CustomerService(new InMemoryCustomerRepository())),
+                null, (BookingScheduleController) null, view).run();
+        assertEquals(first, inventory.getFirst());
+        assertEquals(new Classroom(second.id(), "Updated Room B", 40, java.util.Set.of(), true), inventory.get(1));
+        String display = output.toString(StandardCharsets.UTF_8);
+        assertTrue(display.contains("Classroom updated."));
+        assertTrue(display.contains("Choose one of the listed classrooms."));
+        assertFalse(display.contains("Classroom ID:"));
+    }
+
+    @Test
+    void cancellingNumberedClassroomUpdateLeavesInventoryUnchanged() {
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        for (String selection : List.of("0\n", "cancel\n", "back\n", "")) {
+            List<Classroom> inventory = new ArrayList<>(List.of(room));
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            ConsoleView view = new ConsoleView(new ByteArrayInputStream(
+                    ("5\n" + selection).getBytes(StandardCharsets.UTF_8)), new PrintStream(output));
+            var controller = new ClassroomController(new ClassroomService(new InMemoryClassroomRepository(inventory), List::of));
+            new ConsoleMenu(controller, new CustomerController(new CustomerService(new InMemoryCustomerRepository())),
+                    null, (BookingScheduleController) null, view).run();
+            assertEquals(List.of(room), inventory);
+            assertFalse(output.toString(StandardCharsets.UTF_8).contains("Classroom name:"));
+        }
+    }
+
+    @Test
     void displaysEmptyAndCommentedBookingSchedules() {
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
         try (PrintStream output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8)) {
@@ -841,7 +876,13 @@ class ConsoleMenuTest {
 
         @Override
         public void update(Classroom classroom) {
-            throw new UnsupportedOperationException();
+            for (int i = 0; i < classrooms.size(); i++) {
+                if (classrooms.get(i).id().equals(classroom.id())) {
+                    classrooms.set(i, classroom);
+                    return;
+                }
+            }
+            throw new IllegalArgumentException("Classroom not found.");
         }
 
         @Override
