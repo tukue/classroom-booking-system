@@ -53,6 +53,51 @@ Booking cancellation, rescheduling, recurrence, authentication, customer editing
 - Docker Compose for the local database
 - JUnit 5 and JaCoCo for testing and line-coverage enforcement
 
+## Shared Neon training database
+
+The job-training environment uses Neon managed PostgreSQL for actual classroom, customer, and booking persistence. The application uses its existing JDBC repositories and PostgreSQL constraints; no Supabase/Neon SDK or changes to booking rules are required. The Java console still runs on each developer's computer.
+
+1. Create a dedicated Neon training project, preferably with PostgreSQL 17 to match the local setup. Choose a nearby region and obtain its direct or pooled connection details from **Connect**. The project is for demonstration data, separate from integration-test databases.
+2. Copy `.env.example` to `.env` if it does not already exist. Set `JDBC_URL` as a PostgreSQL JDBC URL with TLS enabled. Replace the JDBC hostname, database, username, and password with the project details. Keep the password in the separate `POSTGRES_PASSWORD` field, quoted for Bash. `.env` is Git-ignored; credentials must not be committed.
+3. With Java 25 and Maven configured as described below, start the app:
+
+   ```bash
+   bash scripts/run-neon.sh
+   ```
+
+The launcher loads `.env` and runs `mvn compile exec:java`. `JDBC_URL` overrides local host/port settings, so no Docker database is needed for this command. PostgreSQL startup initialization creates the application tables and applies the demonstration seed once, including `btree_gist` for overlapping-booking protection. The initial database role needs schema/extension creation permissions. Use the actual Neon hostname and TLS parameters from its connection details. For JDBC, the channel-binding parameter is `channelBinding=require`, rather than the libpq spelling `channel_binding=require`.
+
+To verify persistence, register a demonstration customer (for example Alice), create a booking, note its reference, and restart the app. The customer and booking should remain available. Neon's SQL editor can also verify `SELECT * FROM bookings ORDER BY starts_at DESC;`. If a database connection fails, the app reports the failure rather than falling back to local PostgreSQL.
+
+### Verify a registered customer in Neon
+
+After registering a demonstration customer through the app, select the same branch and database in Neon's SQL editor and search by the registration email:
+
+```sql
+SELECT customer_id, display_name, email
+FROM public.customers
+WHERE lower(email) = lower('alice@example.test');
+```
+
+Replace the example email with the actual registration email. A returned row verifies that the customer is stored in Neon. Restarting the app and selecting List customers provides a second check that the record survives an application restart.
+
+### Read-only database connection test
+
+With the active Neon details in the private `.env`, run:
+
+```bash
+set -a && source .env && set +a
+mvn -Ddb.connection=true -Dtest=DatabaseConnectionTest test
+```
+
+This test uses the application's connection factory and checks that PostgreSQL accepts a read-only transaction and a simple query. It does not initialize tables, seed data, or create/update/delete any records. It is safe to run against the shared training database and is skipped by default during ordinary `mvn test`. Passwords and project-specific connection details are not part of the test source.
+
+A successful connection smoke test confirms connectivity and SQL execution; it does not replace the full persistence/integration suite.
+
+The shared training database is for normal app workflows. Integration tests modify and delete fixtures and expect a known demonstration inventory: run `bash scripts/verify-db.sh` for an isolated local test database, or use a separate disposable Neon test branch/database. Never run the integration suite against the shared training database. The active `.env` selects Neon. For local Docker, restore the local settings from `.env.example` and unset `JDBC_URL` in the shell before starting the local app. Do not start Docker Compose with the Neon settings in `.env`.
+
+Provider references: [Neon connections](https://neon.com/docs/connect/connect-from-any-app), [database branches](https://neon.com/docs/manage/branches), and [JDBC TLS configuration](https://jdbc.postgresql.org/documentation/ssl/).
+
 ## Run locally
 
 1. Copy `.env.example` to `.env` and set a non-empty `POSTGRES_PASSWORD`.

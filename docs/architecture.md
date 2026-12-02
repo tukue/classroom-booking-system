@@ -49,8 +49,8 @@ flowchart TB
         DB[(PostgreSQL 17 container)]
     end
 
-    subgraph SharedBackend[Optional shared team environment]
-        Supabase[(Supabase managed PostgreSQL)]
+    subgraph SharedBackend[Shared training environment]
+        Neon[(Neon managed PostgreSQL)]
     end
 
     Operator --> Menu
@@ -91,7 +91,7 @@ flowchart TB
     JdbcBooking --> DatabaseManager
     JdbcAvailability --> DatabaseManager
     DatabaseManager --> DB
-    DatabaseManager -. JDBC_URL override .-> Supabase
+    DatabaseManager -. JDBC_URL override .-> Neon
 ```
 
 ### MVC responsibilities
@@ -176,35 +176,29 @@ erDiagram
 
 `CLASSROOM_EQUIPMENT` represents the many-to-many relationship between rooms and equipment. A booking references exactly one customer, one booking user, and one classroom. Equipment and accessibility requirements are matched against classroom data when searching and validating the booking. The classroom table is not constrained to exactly 20 rows so the inventory can be managed. `src/main/resources/db/seed.sql` currently contains clearly labeled demonstration room attributes because the facility's verified inventory was not included in the requirements; replace them when the actual inventory is provided.
 
-The application uses PostgreSQL through the PostgreSQL JDBC driver. Docker Compose runs the database and stores its data in the named `classroom-booking-data` volume. Copy `.env.example` to `.env`, set a non-empty `POSTGRES_PASSWORD`, then start/stop the database with `docker compose up -d database` and `docker compose down`. The application has no default database password and fails clearly when `POSTGRES_PASSWORD` is missing.
+## Database environments
 
-From the Java application running on the host, the default JDBC URL is `jdbc:postgresql://localhost:5433/classroom_booking`. `DatabaseManager` reads `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` from the process environment; `JDBC_URL` can override the generated URL. In WSL, load local settings with `set -a && source .env && set +a` before running Maven. The database service is health-checked before use.
+The shared job-training environment uses Neon managed PostgreSQL for actual app data. The console runs locally, and the existing JDBC repositories connect to Neon using `JDBC_URL`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` loaded from the Git-ignored `.env`. Credentials remain separate from the JDBC URL and are never included in documentation or test fixtures. `bash scripts/run-neon.sh` loads this file and starts the application.
 
-## Possible shared database for team testing
+The JDBC URL overrides the generated local host/port URL. TLS settings come from the Neon connection details; the JDBC property is `channelBinding=require`, whereas Neon's generic PostgreSQL URL uses `channel_binding=require`. Direct and pooled hosts can be used.
 
-The current setup uses PostgreSQL in local Docker Compose. If the team later wants a shared development/testing database, it can provision a dedicated Supabase project. Supabase provides managed PostgreSQL; the Java application would continue to use the PostgreSQL JDBC driver and repositories, with no Supabase-specific client or API dependency. Developers could point the existing connection factory at Supabase by setting `JDBC_URL`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` in their local, Git-ignored `.env` file. For example, use a JDBC URL in this form, filled with the project's connection details:
+The application startup initializer creates the schema and applies the demonstration seed once, including `btree_gist` for overlapping-booking protection. A live training-environment check verified successful JDBC connectivity, application initialization, and 20 persisted classrooms. This is connection/startup evidence, not a claim that the full integration suite ran against Neon.
 
-```text
-JDBC_URL=jdbc:postgresql://<supabase-host>:5432/postgres?sslmode=require
-POSTGRES_USER=<supabase-database-user>
-POSTGRES_PASSWORD=<supabase-database-password>
-```
+Docker Compose remains the local development option, with the `classroom-booking-data` volume and settings from `.env.example`. The default local URL is `jdbc:postgresql://localhost:5433/classroom_booking`. Selecting Docker requires restoring local `.env` values and clearing an inherited `JDBC_URL`. Docker Compose must not be started with the shared Neon credentials in `.env`.
 
-Use a dedicated development/testing project rather than a production database: schema initialization creates/updates tables and seed data, and integration tests insert and delete test records. Keep GitHub Actions on its isolated PostgreSQL service so each CI run does not depend on shared team data or network availability. Local Docker Compose remains available for offline development.
+### Connection and persistence checks
 
-To initialize the schema and run the console readiness check from WSL:
-
-```bash
-docker compose up -d database
-set -a && source .env && set +a
-mvn compile exec:java
-```
-
-Run the PostgreSQL integration check from WSL with the `.env` credentials loaded into Maven's environment:
+`DatabaseConnectionTest` is enabled only with `-Ddb.connection=true`. It connects through the same `DatabaseManager` used by the app, opens a read-only transaction, executes a basic PostgreSQL query, verifies the transaction is read-only, and rolls it back. It does not initialize schema or modify training data.
 
 ```bash
 set -a && source .env && set +a
-mvn -Ddb.integration=true verify
+mvn -Ddb.connection=true -Dtest=DatabaseConnectionTest test
 ```
 
-That verification also enforces at least 90% line coverage and writes the report to `target/site/jacoco/index.html`.
+The full integration suite uses `-Ddb.integration=true`, initializes schema and fixtures, and can update/delete records. It belongs on an isolated Docker database or disposable Neon test branch, never the shared training database. The isolated local runner is:
+
+```bash
+bash scripts/verify-db.sh
+```
+
+That runner overrides inherited database settings, unsets `JDBC_URL`, and starts a temporary PostgreSQL database. CI also retains its isolated PostgreSQL setup. Supabase remains an alternative managed PostgreSQL provider discussed in the [web enhancement approach](../FURTHER_ENHANCEMENTS.md).

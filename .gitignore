@@ -3,3 +3,7 @@ target/
 *.iml
 .vscode/
 .env
+
+# Private managed-database credentials
+.env.neon
+.env.neon.test
