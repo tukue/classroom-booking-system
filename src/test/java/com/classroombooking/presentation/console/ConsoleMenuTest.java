@@ -563,6 +563,75 @@ class ConsoleMenuTest {
     }
 
     @Test
+    void unavailableRoomCanChangeTimesWithoutReenteringCustomerOrRequirements() {
+        Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(projector), true);
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        Booking occupied = new Booking(UUID.randomUUID(), customer.id(), UUID.randomUUID(), room.id(),
+                BookingTimeFormat.parse("2027-01-05 9:00"), BookingTimeFormat.parse("2027-01-05 10:00"), null);
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n2027-01-05\n9:00\n9:30\n"
+                + "12\nprojector\ny\n1\n\n10:00\n10:30\n1\nWorkshop\n\n0\n";
+
+        menu(input, output, customers, List.of(room), List.of(occupied), List.of(projector), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(customer.id(), saved.getFirst().customerId());
+        assertEquals(room.id(), saved.getFirst().classroomId());
+        assertEquals(BookingTimeFormat.parse("2027-01-05 10:00"), saved.getFirst().startsAt());
+        assertEquals(BookingTimeFormat.parse("2027-01-05 10:30"), saved.getFirst().endsAt());
+        String display = output.toString(StandardCharsets.UTF_8);
+        assertTrue(display.contains("1. Change date or time"));
+        assertEquals(1, display.split("Required capacity", -1).length - 1);
+        assertEquals(1, display.split("Customer name or email", -1).length - 1);
+    }
+
+    @Test
+    void unavailableRoomCanChangeRequirementsAndKeepOriginalTimes() {
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n2027-01-05\n9:00\n9:30\n"
+                + "100\n\nn\nwrong\n9\n2\n12\n\n\n1\n\n\n0\n";
+
+        menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+
+        assertEquals(1, saved.size());
+        assertEquals(customer.id(), saved.getFirst().customerId());
+        assertEquals(BookingTimeFormat.parse("2027-01-05 9:00"), saved.getFirst().startsAt());
+        assertEquals(BookingTimeFormat.parse("2027-01-05 9:30"), saved.getFirst().endsAt());
+        String display = output.toString(StandardCharsets.UTF_8);
+        assertTrue(display.contains("Choose 1 to change date/time"));
+        assertEquals(1, display.split("Customer name or email", -1).length - 1);
+        assertEquals(1, display.split("Start time", -1).length - 1);
+    }
+
+    @Test
+    void unavailableRoomRecoveryCanRepeatAndCancelWithoutSaving() {
+        for (String exit : List.of("0\n0\n", "cancel\n0\n", "")) {
+            Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
+            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+            List<Booking> saved = new ArrayList<>();
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            String input = "11\nalice@example.test\nAlex\nalex@example.test\n2027-01-05\n9:00\n9:30\n"
+                    + "100\n\nn\n1\n\n10:00\n10:30\n" + exit;
+
+            menu(input, output, customers, List.of(room), List.of(), List.of(), saved).run();
+
+            assertTrue(saved.isEmpty());
+            String display = output.toString(StandardCharsets.UTF_8);
+            assertEquals(2, display.split("No available classrooms", -1).length - 1);
+            assertTrue(display.contains("Booking cancelled. No booking was saved."));
+            assertFalse(display.contains("Booking reference:"));
+        }
+    }
+
+    @Test
     void displaysEmptyAndCommentedBookingSchedules() {
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
         try (PrintStream output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8)) {
