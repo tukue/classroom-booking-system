@@ -19,6 +19,8 @@ class DatabaseConnectionTest {
             try {
                 try (var statement = connection.createStatement()) {
                     statement.setQueryTimeout(15);
+                    // Enforce server-side read-only mode independently of JDBC driver hints.
+                    statement.execute("SET TRANSACTION READ ONLY");
                     try (var result = statement.executeQuery(
                             "SELECT 1, current_database(), current_user, current_setting('transaction_read_only')")) {
                         assertTrue(result.next());
