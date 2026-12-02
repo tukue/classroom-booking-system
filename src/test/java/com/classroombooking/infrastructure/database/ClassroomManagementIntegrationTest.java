@@ -60,8 +60,15 @@ class ClassroomManagementIntegrationTest {
                     18
                     whiteboard, PROJECTOR
                     yes
+                    0
+                    """.formatted(name));
+            var currentInventory = rooms.findAll();
+            int selectedNumber = java.util.stream.IntStream.range(0, currentInventory.size())
+                    .filter(index -> currentInventory.get(index).id().equals(edited.id()))
+                    .findFirst().orElseThrow() + 1;
+            output += runConsole("""
                     5
-                    %s
+                    %d
                     %s
                     42
 
@@ -69,7 +76,7 @@ class ClassroomManagementIntegrationTest {
                     6
                     %s
                     0
-                    """.formatted(name, edited.id(), edited.name(), deleted.id()));
+                    """.formatted(selectedNumber, edited.name(), deleted.id()));
             assertTrue(output.contains("Created classroom " + name));
             assertTrue(output.contains("Classroom updated."));
             assertTrue(output.contains("Classroom deleted."));
