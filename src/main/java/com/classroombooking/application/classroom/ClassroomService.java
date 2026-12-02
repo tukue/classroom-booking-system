@@ -1,5 +1,6 @@
 package com.classroombooking.application.classroom;
 
+import com.classroombooking.application.equipment.EquipmentNotRegisteredException;
 import com.classroombooking.domain.model.Classroom;
 import com.classroombooking.domain.model.Equipment;
 import com.classroombooking.domain.repository.ClassroomRepository;
@@ -47,7 +48,7 @@ public final class ClassroomService {
             selected.add(catalog.stream()
                     .filter(item -> item.name().equalsIgnoreCase(name.strip()))
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Unknown equipment: " + name)));
+                    .orElseThrow(() -> new EquipmentNotRegisteredException()));
         }
         return selected;
     }

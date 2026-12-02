@@ -667,6 +667,27 @@ class ConsoleMenuTest {
     }
 
     @Test
+    void unregisteredEquipmentShowsSimpleMessageAndBookingCanContinue() {
+        Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
+        Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(projector), false);
+        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
+        List<Booking> saved = new ArrayList<>();
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        String input = "11\nalice@example.test\nAlex\nalex@example.test\n2027-01-05\n9:00\n9:30\n"
+                + "12\nmicrophone\nprojector\nn\n1\n\n\n0\n";
+        menu(input, output, customers, List.of(room), List.of(), List.of(projector), saved).run();
+        assertEquals(1, saved.size());
+        assertEquals(customer.id(), saved.getFirst().customerId());
+        String display = output.toString(StandardCharsets.UTF_8);
+        assertTrue(display.contains("Error: Equipment not registered"));
+        assertFalse(display.contains("Please choose from:"));
+        assertTrue(display.contains("Booking created successfully."));
+        assertFalse(display.contains("Unknown equipment"));
+        assertEquals(1, display.split("Customer name or email", -1).length - 1);
+    }
+
+    @Test
     void displaysEmptyAndCommentedBookingSchedules() {
         ByteArrayOutputStream outputBytes = new ByteArrayOutputStream();
         try (PrintStream output = new PrintStream(outputBytes, true, StandardCharsets.UTF_8)) {
