@@ -51,7 +51,7 @@ class ConsoleMenuTest {
     @Test
     void registersListsAndExitsFromTheConsoleMenu() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        InMemoryCustomerRepository repository = new InMemoryCustomerRepository();
+        TestCustomers repository = new TestCustomers();
         ConsoleMenu menu = menu("2\n1\n1\nAcme Ltd\nsales@acme.test\n"
                 + "1\n2\nAlex Customer\nalex.customer@example.test\n2\n0\n", output, repository);
 
@@ -70,7 +70,7 @@ class ConsoleMenuTest {
     void reportsInvalidMenuAndCustomerTypeChoices() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu menu = menu("not a number\n1\n8\n0\n", output,
-                new InMemoryCustomerRepository());
+                new TestCustomers());
 
         menu.run();
 
@@ -83,13 +83,13 @@ class ConsoleMenuTest {
     void reportsValidationAndPersistenceFailures() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu invalidInputMenu = menu("1\n1\n \ncompany@example.test\n0\n",
-                output, new InMemoryCustomerRepository());
+                output, new TestCustomers());
         invalidInputMenu.run();
         assertTrue(output.toString(StandardCharsets.UTF_8).contains("Company name must not be blank."));
 
         ByteArrayOutputStream persistenceOutput = new ByteArrayOutputStream();
         ConsoleMenu persistenceFailureMenu = menu("1\n2\nAlex Customer\nalex.customer@example.test\n0\n",
-                persistenceOutput, new InMemoryCustomerRepository(true));
+                persistenceOutput, new TestCustomers(true));
         persistenceFailureMenu.run();
         String persistenceMessage = persistenceOutput.toString(StandardCharsets.UTF_8);
         assertTrue(persistenceMessage.contains("Customer could not be saved. Please try again."));
@@ -109,7 +109,7 @@ class ConsoleMenuTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu menu = menu("7\n2026-12-02T09:30:00Z\n2026-12-02T10:30:00Z\n"
                         + "12\nPROJECTOR\ny\n0\n", output,
-                new InMemoryCustomerRepository(), List.of(available, booked),
+                new TestCustomers(), List.of(available, booked),
                 List.of(existingBooking), List.of(projector));
 
         menu.run();
@@ -127,7 +127,7 @@ class ConsoleMenuTest {
                 java.util.Set.of(projectorUppercase), true);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu menu = menu("7\n2026-12-02T09:00:00Z\n2026-12-02T10:00:00Z\n"
-                        + "10\nPROJECTOR\ny\n0\n", output, new InMemoryCustomerRepository(),
+                        + "10\nPROJECTOR\ny\n0\n", output, new TestCustomers(),
                 List.of(room), List.of(), List.of(projectorUppercase, projectorLowercase));
 
         menu.run();
@@ -141,7 +141,7 @@ class ConsoleMenuTest {
     void stopsSearchWhenTimeInputEndsBeforeCapacity() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu menu = menu("7\n2026-12-02T09:00:00Z\n", output,
-                new InMemoryCustomerRepository());
+                new TestCustomers());
 
         menu.run();
 
@@ -151,13 +151,13 @@ class ConsoleMenuTest {
     }
 
     private ConsoleMenu menu(String input, ByteArrayOutputStream output,
-                              InMemoryCustomerRepository repository) {
+                              TestCustomers repository) {
         return menu(input, output, repository, List.of(), List.of(),
                 List.of(new Equipment(UUID.randomUUID(), "PROJECTOR")));
     }
 
     private ConsoleMenu menu(String input, ByteArrayOutputStream output,
-                             InMemoryCustomerRepository customerRepository,
+                             TestCustomers customerRepository,
                              List<Classroom> classrooms, List<Booking> bookings,
                              List<Equipment> equipment) {
         ConsoleView view = new ConsoleView(
@@ -183,15 +183,15 @@ class ConsoleMenuTest {
                 bookingController, view);
     }
 
-    private static final class InMemoryCustomerRepository implements CustomerRepository {
+    private static final class TestCustomers implements CustomerRepository {
         private final List<Customer> customers = new ArrayList<>();
         private final boolean failOnSave;
 
-        private InMemoryCustomerRepository() {
+        private TestCustomers() {
             this(false);
         }
 
-        private InMemoryCustomerRepository(boolean failOnSave) {
+        private TestCustomers(boolean failOnSave) {
             this.failOnSave = failOnSave;
         }
 
