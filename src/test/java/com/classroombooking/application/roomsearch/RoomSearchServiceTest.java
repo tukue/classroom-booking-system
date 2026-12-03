@@ -29,10 +29,10 @@ class RoomSearchServiceTest {
         Classroom inaccessible = room("Inaccessible Room", 35, Set.of(projector), false);
         Classroom missingEquipment = room("No Projector", 40, Set.of(whiteboard), true);
         Classroom booked = room("Booked Room", 28, Set.of(projector), true);
-        OffsetDateTime startsAt = time("09:00:00Z");
-        OffsetDateTime endsAt = time("10:00:00Z");
+        OffsetDateTime startsAt = time("09:00Z");
+        OffsetDateTime endsAt = time("10:00Z");
         Booking overlapping = new Booking(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
-                booked.id(), time("09:30:00Z"), time("10:30:00Z"), null);
+                booked.id(), time("09:30Z"), time("10:30Z"), null);
         RoomSearchService service = new RoomSearchService(
                 new InMemoryClassroomRepository(List.of(zulu, tooSmall, booked, inaccessible,
                         missingEquipment, alpha)),
@@ -52,7 +52,7 @@ class RoomSearchServiceTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.findAvailableRooms(new RoomRequirements(1, Set.of(), false),
-                        time("10:00:00Z"), time("10:00:00Z")));
+                        time("10:00Z"), time("10:00Z")));
     }
 
     private Classroom room(String name, int capacity, Set<Equipment> equipment, boolean accessible) {

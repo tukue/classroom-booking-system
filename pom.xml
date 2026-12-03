@@ -7,8 +7,8 @@
     <groupId>com.classroombooking</groupId>
     <artifactId>classroom-booking-system</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <name>Classroom Booking System</name>
-    <description>A classroom booking system</description>
+    <name>Classroom Rental App</name>
+    <description>A classroom rental application for managing availability and bookings</description>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

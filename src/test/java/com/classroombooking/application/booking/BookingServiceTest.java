@@ -30,7 +30,7 @@ class BookingServiceTest {
         Fixture fixture = new Fixture(true);
 
         Booking booking = fixture.service.createBooking(fixture.request(
-                "09:00:00Z", "10:00:00Z", "Allergy note"));
+                "09:00Z", "10:00Z", "Allergy note"));
 
         assertEquals(fixture.customer.id(), booking.customerId());
         assertEquals(fixture.room.id(), booking.classroomId());
@@ -44,15 +44,15 @@ class BookingServiceTest {
     void rejectsConflictingTimesAndRoomRequirementMismatches() {
         Fixture fixture = new Fixture(true);
         fixture.service.createBooking(fixture.request(
-                "09:00:00Z", "10:00:00Z", null));
+                "09:00Z", "10:00Z", null));
 
         assertThrows(BookingDuplicateException.class,
                 () -> fixture.service.createBooking(fixture.request(
-                        "09:30:00Z", "10:30:00Z", null)));
+                        "09:30Z", "10:30Z", null)));
         assertThrows(IllegalArgumentException.class,
                 () -> fixture.service.createBooking(new BookingRequest(
                         fixture.customer.id(), "Operator", "operator@example.test", fixture.room.id(),
-                        time("11:00:00Z"), time("12:00:00Z"),
+                        time("11:00Z"), time("12:00Z"),
                         new RoomRequirements(20, Set.of(fixture.projector, fixture.whiteboard), true), null)));
         assertEquals(1, fixture.bookings.findAll().size());
         assertEquals(1, fixture.bookingUsers.findAll().size());
@@ -62,9 +62,9 @@ class BookingServiceTest {
     void reusesBookingUserByEmailAndAllowsAnAdjacentReservation() {
         Fixture fixture = new Fixture(true);
         Booking first = fixture.service.createBooking(fixture.request(
-                "09:00:00Z", "10:00:00Z", null));
+                "09:00Z", "10:00Z", null));
         Booking adjacent = fixture.service.createBooking(fixture.request(
-                "10:00:00Z", "11:00:00Z", null));
+                "10:00Z", "11:00Z", null));
 
         assertEquals(first.bookingUserId(), adjacent.bookingUserId());
         assertEquals(1, fixture.bookingUsers.findAll().size());
@@ -220,22 +220,6 @@ class BookingServiceTest {
                     && booking.overlaps(start, end)).toList();
         }
 
-        @Override
-        public List<Booking> findUpcomingByClassroom(UUID classroomId, OffsetDateTime from) {
-            return bookings.stream().filter(booking -> booking.classroomId().equals(classroomId)
-                    && !booking.startsAt().isBefore(from)).toList();
-        }
-
-        @Override
-        public List<Booking> findUpcomingByCustomer(UUID customerId, OffsetDateTime from) {
-            return bookings.stream().filter(booking -> booking.customerId().equals(customerId)
-                    && !booking.startsAt().isBefore(from)).toList();
-        }
-
-        @Override
-        public List<Booking> findAllUpcoming(OffsetDateTime from) {
-            return bookings.stream().filter(booking -> !booking.startsAt().isBefore(from)).toList();
-        }
 
         private List<Booking> findAll() {
             return List.copyOf(bookings);

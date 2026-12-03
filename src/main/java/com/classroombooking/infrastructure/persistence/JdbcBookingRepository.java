@@ -5,6 +5,7 @@ import com.classroombooking.application.persistence.PersistenceException;
 import com.classroombooking.domain.model.Booking;
 import com.classroombooking.domain.model.BookingUser;
 import com.classroombooking.domain.repository.BookingRepository;
+import com.classroombooking.domain.repository.BookingScheduleRepository;
 import com.classroombooking.infrastructure.database.ConnectionFactory;
 
 import java.sql.Connection;
@@ -21,7 +22,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /** JDBC booking persistence with transactional conflict checks. */
-public final class JdbcBookingRepository implements BookingRepository {
+public final class JdbcBookingRepository implements BookingRepository, BookingScheduleRepository {
     private static final Logger LOGGER = Logger.getLogger(JdbcBookingRepository.class.getName());
     private static final String BOOKING_COLUMNS = "booking_id, customer_id, booking_user_id, "
             + "classroom_id, starts_at, ends_at, comments";
@@ -97,29 +98,30 @@ public final class JdbcBookingRepository implements BookingRepository {
     }
 
     @Override
+    public List<Booking> findAllUpcoming(OffsetDateTime from) {
+        return findUpcoming("", null, from);
+    }
+
+    @Override
     public List<Booking> findUpcomingByClassroom(UUID classroomId, OffsetDateTime from) {
-        String sql = "SELECT " + BOOKING_COLUMNS + " FROM bookings "
-                + "WHERE classroom_id = ? AND starts_at >= ? ORDER BY starts_at";
-        return query(sql, statement -> {
-            statement.setObject(1, classroomId);
-            statement.setObject(2, from);
-        });
+        return findUpcoming(" AND classroom_id = ?", Objects.requireNonNull(classroomId), from);
     }
 
     @Override
     public List<Booking> findUpcomingByCustomer(UUID customerId, OffsetDateTime from) {
-        String sql = "SELECT " + BOOKING_COLUMNS + " FROM bookings "
-                + "WHERE customer_id = ? AND starts_at >= ? ORDER BY starts_at";
-        return query(sql, statement -> {
-            statement.setObject(1, customerId);
-            statement.setObject(2, from);
-        });
+        return findUpcoming(" AND customer_id = ?", Objects.requireNonNull(customerId), from);
     }
 
-    @Override
-    public List<Booking> findAllUpcoming(OffsetDateTime from) {
-        return query("SELECT " + BOOKING_COLUMNS + " FROM bookings WHERE starts_at >= ? ORDER BY starts_at",
-                statement -> statement.setObject(1, from));
+    private List<Booking> findUpcoming(String scope, UUID id, OffsetDateTime from) {
+        Objects.requireNonNull(from, "from");
+        // Scope fragments are fixed internally; caller-provided values are bound parameters.
+        return query("SELECT " + BOOKING_COLUMNS + " FROM bookings WHERE starts_at >= ?" + scope,
+                statement -> {
+                    statement.setObject(1, from);
+                    if (id != null) {
+                        statement.setObject(2, id);
+                    }
+                });
     }
 
     private boolean hasOverlap(Connection connection, UUID classroomId,

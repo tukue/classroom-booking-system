@@ -20,14 +20,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class RoomSearchControllerTest {
     @Test
-    void resolvesEquipmentNamesAndParsesTimezoneAwareSearchTimes() {
+    void resolvesEquipmentNamesAndParsesStockholmLocalSearchTimes() {
         Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
         Classroom classroom = new Classroom(UUID.randomUUID(), "Training Room", 20,
                 Set.of(projector), true);
         RoomSearchController controller = controller(classroom, projector);
 
         List<Classroom> result = controller.findAvailableRooms(
-                "2026-12-02T09:00:00Z", "2026-12-02T10:00:00Z", 16,
+                "2026-12-02 10:00", "2026-12-02 11:00", 16,
                 " projector ", true);
 
         assertEquals(List.of(classroom), result);
@@ -41,10 +41,10 @@ class RoomSearchControllerTest {
                 projector);
 
         assertThrows(IllegalArgumentException.class, () -> controller.findAvailableRooms(
-                "2026-12-02T09:00:00Z", "2026-12-02T10:00:00Z", 10,
+                "2026-12-02 10:00", "2026-12-02 11:00", 10,
                 "LASER_CUTTER", false));
         assertThrows(IllegalArgumentException.class, () -> controller.findAvailableRooms(
-                "not-a-time", "2026-12-02T10:00:00Z", 10, "", false));
+                "not-a-time", "2026-12-02 11:00", 10, "", false));
     }
 
     @Test
@@ -58,7 +58,7 @@ class RoomSearchControllerTest {
                 List.of(projectorUppercase, projectorLowercase, whiteboard));
 
         List<Classroom> result = controller.findAvailableRooms(
-                "2026-12-02T09:00:00Z", "2026-12-02T10:00:00Z", 10,
+                "2026-12-02 10:00", "2026-12-02 11:00", 10,
                 "WHITEBOARD", false);
 
         assertEquals(List.of(classroom), result);
@@ -74,7 +74,7 @@ class RoomSearchControllerTest {
                 List.of(projectorUppercase, projectorLowercase));
 
         assertThrows(IllegalArgumentException.class, () -> controller.findAvailableRooms(
-                "2026-12-02T09:00:00Z", "2026-12-02T10:00:00Z", 10,
+                "2026-12-02 10:00", "2026-12-02 11:00", 10,
                 "PROJECTOR", false));
     }
 

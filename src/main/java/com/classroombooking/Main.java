@@ -1,6 +1,7 @@
 package com.classroombooking;
 
 import com.classroombooking.application.booking.BookingService;
+import com.classroombooking.application.booking.BookingScheduleService;
 import com.classroombooking.application.classroom.ClassroomService;
 import com.classroombooking.application.customer.CustomerService;
 import com.classroombooking.application.roomsearch.RoomRequirementsFactory;
@@ -9,7 +10,6 @@ import com.classroombooking.infrastructure.database.DatabaseInitializer;
 import com.classroombooking.infrastructure.database.DatabaseManager;
 import com.classroombooking.infrastructure.persistence.JdbcBookingAvailabilityRepository;
 import com.classroombooking.infrastructure.persistence.JdbcBookingRepository;
-import com.classroombooking.infrastructure.persistence.JdbcBookingScheduleRepository;
 import com.classroombooking.infrastructure.persistence.JdbcBookingUserRepository;
 import com.classroombooking.infrastructure.persistence.JdbcClassroomRepository;
 import com.classroombooking.infrastructure.persistence.JdbcCustomerRepository;
@@ -67,7 +67,7 @@ public final class Main {
             }
             return 1;
         }
-        output.println("Classroom Booking System database is ready.");
+        output.println("Classroom Rental App database is ready.");
         application.run();
         return 0;
     }
@@ -83,11 +83,12 @@ public final class Main {
         RoomSearchService roomSearchService = new RoomSearchService(classroomRepository,
                 new JdbcBookingAvailabilityRepository(databaseManager));
         RoomSearchController roomSearchController = new RoomSearchController(roomSearchService, requirementsFactory);
-        BookingService bookingService = new BookingService(new JdbcBookingRepository(databaseManager),
+        JdbcBookingRepository bookingRepository = new JdbcBookingRepository(databaseManager);
+        BookingService bookingService = new BookingService(bookingRepository,
                 new JdbcBookingUserRepository(databaseManager), classroomRepository, customerRepository);
         BookingController bookingController = new BookingController(bookingService, requirementsFactory);
         BookingScheduleController bookingSchedule = new BookingScheduleController(
-                new JdbcBookingScheduleRepository(databaseManager), Clock.systemUTC());
+                new BookingScheduleService(bookingRepository, Clock.systemUTC()));
         ConsoleMenu menu = new ConsoleMenu(new ClassroomController(classroomService),
                 new CustomerController(customerService), roomSearchController, bookingController,
                 bookingSchedule, new ConsoleView(input, output));

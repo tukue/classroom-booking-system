@@ -110,15 +110,9 @@ public final class ConsoleMenu {
             return;
         }
         var classrooms = classroomController.listClassrooms();
-        view.showClassrooms(classrooms);
-        if (!classrooms.isEmpty()) {
-            UUID id = view.readClassroomId();
-            if (id != null) {
-                if (classrooms.stream().noneMatch(room -> room.id().equals(id))) {
-                    throw new IllegalArgumentException("Classroom not found.");
-                }
-                view.showBookings(bookingSchedule.upcomingByClassroom(id));
-            }
+        Classroom selected = view.selectClassroom(classrooms);
+        if (selected != null) {
+            view.showBookings(bookingSchedule.upcomingByClassroom(selected.id()));
         }
     }
 
@@ -179,9 +173,9 @@ public final class ConsoleMenu {
     }
 
     private void updateClassroom() {
-        UUID classroomId = view.readClassroomId();
-        if (classroomId != null) {
-            saveClassroom(classroomId);
+        Classroom selected = view.selectClassroom(classroomController.listClassrooms());
+        if (selected != null) {
+            saveClassroom(selected.id());
         }
     }
 
@@ -194,14 +188,25 @@ public final class ConsoleMenu {
     }
 
     private void searchAvailableClassrooms() {
-        String startsAt = view.readText("Start time (ISO-8601 with offset): ");
-        String endsAt = view.readText("End time (ISO-8601 with offset): ");
-        if (startsAt == null || endsAt == null) {
+        String dateInput = view.readText("Booking date (today or YYYY-MM-DD, Europe/Stockholm): ");
+        if (dateInput == null) {
             return;
         }
+        var date = BookingTimeFormat.parseBookingDate(dateInput);
+        view.showMessage("Search date: " + date);
+        String startTime = view.readText("Start time (Europe/Stockholm, H:MM or HH:MM): ");
+        if (startTime == null) {
+            return;
+        }
+        String startsAt = BookingTimeFormat.format(BookingTimeFormat.parseStartTime(date, startTime));
+        String endTime = view.readText("End time (same day, H:MM or HH:MM): ");
+        if (endTime == null) {
+            return;
+        }
+        String endsAt = BookingTimeFormat.format(BookingTimeFormat.parseEndTime(startsAt, endTime));
         int capacity = view.readInteger("Required capacity: ");
         view.showEquipmentOptions(roomSearchController.findAllEquipment());
-        String requiredEquipment = view.readText("Required equipment (comma-separated, optional): ");
+        String requiredEquipment = view.readText("Required equipment (comma-separated, case-insensitive, optional): ");
         if (requiredEquipment == null) {
             return;
         }
@@ -211,45 +216,7 @@ public final class ConsoleMenu {
     }
 
     private void createBooking() {
-        var customers = customerController.findAllCustomers();
-        view.showCustomers(customers);
-        if (customers.isEmpty()) {
-            view.showError("Register a customer before creating a booking.");
-            return;
-        }
-
-        String customerId = view.readText("Customer ID: ");
-        String bookingUserName = view.readText("Booking user name: ");
-        String bookingUserEmail = view.readText("Booking user email: ");
-        String startsAt = view.readText("Start time (ISO-8601 with offset): ");
-        String endsAt = view.readText("End time (ISO-8601 with offset): ");
-        if (customerId == null || bookingUserName == null || bookingUserEmail == null
-                || startsAt == null || endsAt == null) {
-            return;
-        }
-
-        int capacity = view.readInteger("Required capacity: ");
-        view.showEquipmentOptions(roomSearchController.findAllEquipment());
-        String requiredEquipment = view.readText("Required equipment (comma-separated, optional): ");
-        if (requiredEquipment == null) {
-            return;
-        }
-        boolean accessibilityRequired = view.readYesNo("Accessibility required? (yes/no): ");
-        var availableRooms = roomSearchController.findAvailableRooms(startsAt, endsAt,
-                capacity, requiredEquipment, accessibilityRequired);
-        view.showAvailableClassrooms(availableRooms);
-        if (availableRooms.isEmpty()) {
-            return;
-        }
-
-        String classroomId = view.readText("Classroom ID to book: ");
-        if (classroomId == null) {
-            return;
-        }
-        String comments = view.readText("Optional comments (press Enter for none): ");
-        var booking = bookingController.createBooking(customerId, bookingUserName, bookingUserEmail,
-                classroomId, startsAt, endsAt, capacity, requiredEquipment, accessibilityRequired, comments);
-        view.showMessage("Booking created: " + booking.id() + ".");
+        new BookingFlow(customerController, roomSearchController, bookingController, view).run();
     }
 
 }

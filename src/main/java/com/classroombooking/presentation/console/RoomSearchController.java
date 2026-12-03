@@ -6,8 +6,6 @@ import com.classroombooking.domain.model.Classroom;
 import com.classroombooking.domain.model.Equipment;
 import com.classroombooking.domain.repository.EquipmentRepository;
 
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Objects;
 
@@ -31,20 +29,14 @@ public final class RoomSearchController {
         return requirementsFactory.findAllEquipment();
     }
 
+    void validateEquipment(String names) {
+        requirementsFactory.create(1, names, false);
+    }
+
     public List<Classroom> findAvailableRooms(String startsAt, String endsAt, int requiredCapacity,
                                              String equipmentNames, boolean accessibilityRequired) {
         var requirements = requirementsFactory.create(requiredCapacity, equipmentNames, accessibilityRequired);
         return roomSearchService.findAvailableRooms(requirements,
-                parseTime(startsAt), parseTime(endsAt));
+                BookingTimeFormat.parse(startsAt), BookingTimeFormat.parse(endsAt));
     }
-
-    private OffsetDateTime parseTime(String value) {
-        try {
-            return OffsetDateTime.parse(value);
-        } catch (DateTimeParseException exception) {
-            throw new IllegalArgumentException(
-                    "Enter date and time in ISO-8601 format with a timezone offset.");
-        }
-    }
-
 }

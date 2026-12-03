@@ -1,16 +1,49 @@
-# Classroom Booking System
+# Classroom Rental App
 
 A Java 25 console application for managing classroom availability and bookings for a facility with 20 training rooms. Customers may be companies or individuals. The system is designed to validate classroom capacity, equipment, accessibility, and booking conflicts, and persist data in PostgreSQL through JDBC.
 
-> The repository is being developed one feature at a time. The PostgreSQL/JDBC foundation, customer registration, classroom management, room search, and booking creation are implemented. Booking schedule views remain planned.
+The console application currently supports customer registration and listing, classroom management, availability search, booking creation, and views of upcoming bookings by classroom, customer, or across the system. Booking creation validates the selected customer and room, checks room requirements and availability, and persists the booking together with its booking user. PostgreSQL constraints provide a final safeguard against overlapping bookings.
 
 ## Requirements and design
 
 - [Project scenario and functional requirements](PROJECT_SCENARIO.md)
 - [Project requirements and submission checklist](PROJECT_REQUIREMENTS.md)
+- [Requirement gaps and acceptance criteria](REQUIREMENT_GAPS.md)
 - [UML class diagram and domain design](docs/uml-design.md)
 - [MVC architecture and relational database model](docs/architecture.md)
 - [Feature-by-feature implementation plan](docs/implementation-plan.md)
+- [Prioritized improvements and their impact](IMPROVEMENTS.md)
+
+## Implementation assessment
+
+Assessment date: 2026-11-30. Compared the current source with [PROJECT_REQUIREMENTS.md](PROJECT_REQUIREMENTS.md) and [PROJECT_SCENARIO.md](PROJECT_SCENARIO.md). All 11 functional requirements have implementations wired into the application; no required functional feature was found to be wholly missing. The database verification was subsequently completed; execution results are recorded below.
+
+| Required feature | Status | Implementation evidence |
+| --- | --- | --- |
+| Register company and individual customers | Implemented | `CustomerService`, `CustomerController`, and `JdbcCustomerRepository` register and reload both customer types. |
+| Manage classrooms and their attributes | Implemented | `ClassroomService`, `ClassroomController`, and `JdbcClassroomRepository` provide create, list, update, and delete, including equipment links. |
+| Search by time, capacity, equipment, and accessibility | Implemented | `RoomSearchService` filters rooms with streams and excludes overlapping bookings through `JdbcBookingAvailabilityRepository`. |
+| Create bookings linked to a customer and booking user | Implemented | `BookingController`, `BookingService`, and `JdbcBookingRepository` validate room fit and persist the associations transactionally. |
+| Optional booking comments | Implemented | The console accepts comments and `JdbcBookingRepository` saves them in `bookings.comments`. |
+| Prevent overlapping bookings | Implemented | Service/repository conflict checks plus the PostgreSQL exclusion constraint in `schema.sql`; adjacent intervals are allowed. |
+| View upcoming bookings for a classroom | Implemented | Menu option 8, `BookingScheduleController`, `BookingScheduleService`, and `JdbcBookingRepository`. |
+| View upcoming bookings for a customer | Implemented | Menu option 9 and the corresponding schedule query. |
+| View all upcoming bookings | Implemented | Menu option 10; SQL filters by start time; SQL selects time/scope; the schedule service validates the cutoff and sorts chronologically with streams. |
+| Persist and load data with SQL/JDBC | Implemented | Startup schema/seed initialization and JDBC repositories; customer/classroom operations demonstrate insert, update, delete, and retrieval. |
+| Console interaction | Implemented | `Main` wires all controllers into `ConsoleMenu` and `ConsoleView`. |
+
+### Remaining gaps and submission work
+
+The High and Medium course improvements are implemented: isolated database verification, schedule streams, UML alignment, and consolidated schedule queries. See [requirement gaps](REQUIREMENT_GAPS.md) and the [improvement plan](IMPROVEMENTS.md) for evidence and the latest verification result.
+
+- **Schedule streams:** `BookingScheduleService` rechecks the inclusive start cutoff with streams and sorts by start instant, then booking ID for consistent ties. SQL selects the classroom/customer scope before returning rows.
+- **Shared schedule query implementation:** `JdbcBookingRepository` implements separate booking-write and schedule-read interfaces, sharing query execution and mapping. All three read methods use one query helper; the duplicate schedule repository is removed. Scoped requests bind their classroom/customer ID in SQL, and the full-system view includes every future booking.
+- **Current UML:** [Domain and service diagrams](docs/uml-design.md) and the [architecture](docs/architecture.md) now reflect the sealed customer interface, records, `OffsetDateTime`, and service/controller responsibilities.
+- **Course scope:** the 20-room demonstration inventory remains appropriate for this project. A broader class-comment review is deferred; this does not change the original assignment expectations.
+
+OOP abstractions, immutable domain records, repository interfaces, exception-based validation/persistence errors, and JDBC resource management are present. Git history contains focused feature commits and feature-branch merges into `main`, including customer registration, classroom management, room search, booking creation, and schedule views.
+
+Booking cancellation, rescheduling, recurrence, authentication, customer editing/deletion through the console, and equipment-catalog editing are not implemented console features. They are outside the supplied functional requirements and should only be added if the scope changes. Customer update/delete persistence methods already exist.
 
 ## Technology
 
@@ -20,7 +53,52 @@ A Java 25 console application for managing classroom availability and bookings f
 - Docker Compose for the local database
 - JUnit 5 and JaCoCo for testing and line-coverage enforcement
 
-## Run locally (WSL)
+## Shared Neon training database
+
+The job-training environment uses Neon managed PostgreSQL for actual classroom, customer, and booking persistence. The application uses its existing JDBC repositories and PostgreSQL constraints; no Supabase/Neon SDK or changes to booking rules are required. The Java console still runs on each developer's computer.
+
+1. Create a dedicated Neon training project, preferably with PostgreSQL 17 to match the local setup. Choose a nearby region and obtain its direct or pooled connection details from **Connect**. The project is for demonstration data, separate from integration-test databases.
+2. Copy `.env.example` to `.env` if it does not already exist. Set `JDBC_URL` as a PostgreSQL JDBC URL with TLS enabled. Replace the JDBC hostname, database, username, and password with the project details. Keep the password in the separate `POSTGRES_PASSWORD` field, quoted for Bash. `.env` is Git-ignored; credentials must not be committed.
+3. With Java 25 and Maven configured as described below, start the app:
+
+   ```bash
+   bash scripts/run-neon.sh
+   ```
+
+The launcher loads `.env` and runs `mvn compile exec:java`. `JDBC_URL` overrides local host/port settings, so no Docker database is needed for this command. PostgreSQL startup initialization creates the application tables and applies the demonstration seed once, including `btree_gist` for overlapping-booking protection. The initial database role needs schema/extension creation permissions. Use the actual Neon hostname and TLS parameters from its connection details. For JDBC, the channel-binding parameter is `channelBinding=require`, rather than the libpq spelling `channel_binding=require`.
+
+To verify persistence, register a demonstration customer (for example Alice), create a booking, note its reference, and restart the app. The customer and booking should remain available. Neon's SQL editor can also verify `SELECT * FROM bookings ORDER BY starts_at DESC;`. If a database connection fails, the app reports the failure rather than falling back to local PostgreSQL.
+
+### Verify a registered customer in Neon
+
+After registering a demonstration customer through the app, select the same branch and database in Neon's SQL editor and search by the registration email:
+
+```sql
+SELECT customer_id, display_name, email
+FROM public.customers
+WHERE lower(email) = lower('alice@example.test');
+```
+
+Replace the example email with the actual registration email. A returned row verifies that the customer is stored in Neon. Restarting the app and selecting List customers provides a second check that the record survives an application restart.
+
+### Read-only database connection test
+
+With the active Neon details in the private `.env`, run:
+
+```bash
+set -a && source .env && set +a
+mvn -Ddb.connection=true -Dtest=DatabaseConnectionTest test
+```
+
+This test uses the application's connection factory and checks that PostgreSQL accepts a read-only transaction and a simple query. It does not initialize tables, seed data, or create/update/delete any records. It is safe to run against the shared training database and is skipped by default during ordinary `mvn test`. Passwords and project-specific connection details are not part of the test source.
+
+A successful connection smoke test confirms connectivity and SQL execution; it does not replace the full persistence/integration suite.
+
+The shared training database is for normal app workflows. Integration tests modify and delete fixtures and expect a known demonstration inventory: run `bash scripts/verify-db.sh` for an isolated local test database, or use a separate disposable Neon test branch/database. Never run the integration suite against the shared training database. The active `.env` selects Neon. For local Docker, restore the local settings from `.env.example` and unset `JDBC_URL` in the shell before starting the local app. Do not start Docker Compose with the Neon settings in `.env`.
+
+Provider references: [Neon connections](https://neon.com/docs/connect/connect-from-any-app), [database branches](https://neon.com/docs/manage/branches), and [JDBC TLS configuration](https://jdbc.postgresql.org/documentation/ssl/).
+
+## Run locally
 
 1. Copy `.env.example` to `.env` and set a non-empty `POSTGRES_PASSWORD`.
 2. Start PostgreSQL:
@@ -29,14 +107,59 @@ A Java 25 console application for managing classroom availability and bookings f
    docker compose up -d database
    ```
 
-3. Export the `.env` settings into the shell and initialize/check the database:
+3. Export the required JDK and the `.env` settings, then run the app.
+
+   **Git Bash (Windows):**
 
    ```bash
+   export JAVA_HOME="C:/Program Files/Java/jdk-25.0.4.1"
+   export PATH="$(cygpath -u "$JAVA_HOME")/bin:$PATH"
    set -a && source .env && set +a
    mvn compile exec:java
    ```
 
-The local PostgreSQL port is `5433`. On startup, the application initializes the schema and applies idempotent seed data. The 20 seeded room attributes are demonstration values; replace them with the facility's verified inventory when available.
+   **WSL:**
+
+   Install a Linux Java 25 JDK inside WSL, then set `JAVA_HOME` to its installation directory (the path below is an example).
+
+   ```bash
+   export JAVA_HOME="/usr/lib/jvm/jdk-25"
+   export PATH="$JAVA_HOME/bin:$PATH"
+   set -a && source .env && set +a
+   mvn compile exec:java
+   ```
+
+   Both `JAVA_HOME` paths are examples: substitute the full path to your installed Java 25 JDK, or keep an existing `JAVA_HOME` if it already selects Java 25. Git Bash uses a Windows JDK and converts its path with `cygpath -u` before adding it to `PATH`; WSL requires a Linux JDK. This project requires Java 25; the `pom.xml` sets `maven.compiler.release=25`. If multiple Java versions are installed, always export `JAVA_HOME` to the required JDK before running Maven — without it, the build fails with `release version 25 not supported` or `UnsupportedClassVersionError`.
+
+   This pattern is generic and applies to any Java project: export `JAVA_HOME` to the required JDK, prepend its `bin` to `PATH`, then run Maven. The same approach works for any project that requires a specific Java version.
+
+The local PostgreSQL port comes from `POSTGRES_PORT` in `.env`; `.env.example` uses `5433`. Docker Compose maps it to the container's internal port `5432` via `"${POSTGRES_PORT:-5433}:5432"`. To avoid a local port conflict, set another available port (for example, `5435`) in `.env` before starting PostgreSQL, then source `.env` as shown above so Maven uses the same port. No edit to `docker-compose.yml` is needed. On startup, the application initializes the schema and applies idempotent seed data. The 20 seeded classrooms and their attributes are demonstration inventory; replace them with the facility's verified inventory when available. The application supports classroom creation and deletion, so 20 is not enforced as a fixed maximum.
+
+## Console features
+
+Use the menu to:
+
+- Register company and individual customers and list registered customers.
+- List, create, update, and delete classrooms, including capacity, equipment, and accessibility attributes.
+- Search for rooms by time range, capacity, required equipment, and accessibility.
+- Create a booking for a registered customer, with a booking-user identity and optional comments.
+- View upcoming bookings by classroom, by customer, or across the system.
+
+Choose the booking or search **date** first: enter `today` explicitly to use today's date in `Europe/Stockholm`, or enter another date as `YYYY-MM-DD`. Then enter the start and end times as `H:MM` or `HH:MM`. The selected date is displayed and applies to both times; the end must be later on the same day. Single-digit hours such as `9:00` are accepted; displayed times use two-digit hours. Seconds and timezone offsets are not entered:
+
+```text
+Booking date (today or YYYY-MM-DD, Europe/Stockholm): today
+Start time (Europe/Stockholm, H:MM or HH:MM): 9:00
+End time (same day, H:MM or HH:MM): 11:30
+```
+
+Schedules use the same local format. The application applies the winter/summer offset automatically and keeps `OffsetDateTime`/PostgreSQL `TIMESTAMPTZ` internally; existing database data needs no migration. Invalid dates, seconds, and the missing/repeated local times during clock changes are rejected with a clear message. This console format is a usability choice, not an additional course requirement.
+
+When creating a booking (option 11), find the customer by name or email instead of entering a customer UUID. Names support partial, case-insensitive matches; email matching is case-insensitive and exact. If several customers match, select a numbered result. Choose an available classroom by its displayed number rather than UUID. Upcoming bookings by classroom (option 8) also uses numbered selection. Enter `0` to cancel customer or classroom selection. Equipment names also ignore letter case; for example, `projector, whiteboard` matches `PROJECTOR` and `WHITEBOARD`.
+
+During booking creation, every prompt accepts `back` to return to the previous step and `cancel` to return to the menu without saving. Back at the customer search returns to the menu; Back in multiple customer matches returns to the search. Numbered selections also accept `0` to cancel. Previous field values are shown when revisited; Enter keeps them, and `-` clears optional equipment or comments. Invalid answers repeat the current prompt. Available rooms are recalculated after requirements change. If no room matches, choose Change date or time, Change room requirements, or Cancel. Customer and booking-user details are preserved. Changing times keeps room requirements, and changing requirements keeps the selected times; availability is checked again. Back still returns to the previous requirements step.
+
+After a booking is saved, the console displays its booking reference, customer name and email, classroom name, start and end times in `Europe/Stockholm`, and any comments. The confirmation stays on screen until Enter is pressed to return to the menu.
 
 Stop PostgreSQL with:
 
@@ -46,14 +169,38 @@ docker compose down
 
 ## Tests and coverage
 
-With PostgreSQL running and `.env` loaded in the shell, run unit and integration tests:
+Latest full verification (2026-11-30, after the Europe/Stockholm local-time refactor): **63 tests passed, zero failures/errors/skips, 90.59% overall coverage**. The 90% threshold is unchanged.
+
+For a full local verification with Java 25, Maven, Docker, and Docker Compose installed:
+
+```bash
+bash scripts/verify-db.sh
+```
+
+This starts an isolated PostgreSQL 17 database on an available localhost port, waits for readiness, and runs `mvn -Ddb.integration=true clean verify`. It generates a temporary password and removes the test container and data afterward, including when verification fails. It does not need `.env` or use the development database. The clean build ensures coverage is measured from this run only.
+
+Run the console customer-booking flow tests without starting PostgreSQL:
+
+```bash
+mvn -Dtest=ConsoleMenuTest test
+```
+
+The automated console test exercises customer registration, qualifying-room selection, and booking creation, then checks the menu output and saved customer. Unit tests cover domain validation and service behavior. The broader test suite can be run with:
+
+```bash
+mvn test
+```
+
+Valid console test inputs select a date such as `2026-12-01` or `today`, followed by a start time such as `9:00` and an end time such as `10:30` on the same day in `Europe/Stockholm`. Expected domain/database timestamps also omit seconds in their test literals but retain an offset, for example `2026-12-01T09:00+01:00`, because they represent stored instants. Explicit seconds remain only in tests for rejected console input, sub-minute cutoff boundaries, and minute-only display of existing precise timestamps.
+
+Database integration tests are skipped by default; `mvn test` alone does not verify PostgreSQL behavior. To use an already configured **development/test database** instead of the isolated runner, start PostgreSQL and load `.env`:
 
 ```bash
 set -a && source .env && set +a
-mvn -Ddb.integration=true verify
+mvn -Ddb.integration=true clean verify
 ```
 
-The Maven build enforces a minimum of 90% line coverage. JaCoCo writes its report to `target/site/jacoco/index.html`. Integration tests exercise console customer registration, room search, and booking creation against PostgreSQL, and check repeatable schema initialization, seeded classroom/equipment relationships, email uniqueness, and booking-overlap constraints.
+The Maven build enforces a minimum of 90% line coverage during `verify`. JaCoCo writes its report to `target/site/jacoco/index.html`. Integration tests exercise console customer registration, room search, and booking creation against PostgreSQL, and check repeatable schema initialization, seeded classroom/equipment relationships, email uniqueness, and booking-overlap constraints.
 
 ## UML class diagram
 
@@ -108,7 +255,7 @@ classDiagram
     Classroom "1" <-- "0..*" Booking : reserved
 ```
 
-The detailed diagram, including services, repository abstractions, and the console booking flow, is in [docs/uml-design.md](docs/uml-design.md).
+The detailed implementation diagrams, including services, repository abstractions, booking creation, and schedule processing, are in [docs/uml-design.md](docs/uml-design.md).
 
 ## Git workflow
 

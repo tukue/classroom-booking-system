@@ -9,6 +9,22 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DatabaseConfigTest {
     @Test
+    void neonJdbcUrlOverridesLocalSettingsAndKeepsSeparateCredentials() {
+        String neonUrl = "jdbc:postgresql://ep-training.example.invalid:5432/neondb"
+                + "?sslmode=verify-full&sslfactory=org.postgresql.ssl.DefaultJavaSSLFactory";
+        DatabaseConfig config = DatabaseConfig.fromEnvironment(Map.of(
+                "JDBC_URL", neonUrl,
+                "POSTGRES_HOST", "localhost",
+                "POSTGRES_PORT", "5433",
+                "POSTGRES_DB", "classroom_booking",
+                "POSTGRES_USER", "training_user",
+                "POSTGRES_PASSWORD", "test-only-password"));
+        assertEquals(neonUrl, config.jdbcUrl());
+        assertEquals("training_user", config.username());
+        assertEquals("test-only-password", config.password());
+    }
+
+    @Test
     void usesConnectionDefaultsWhenPasswordIsExplicitlyProvided() {
         DatabaseConfig config = DatabaseConfig.fromEnvironment(
                 Map.of("POSTGRES_PASSWORD", "supplied-test-password"));
