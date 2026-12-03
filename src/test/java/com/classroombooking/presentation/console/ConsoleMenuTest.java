@@ -40,7 +40,7 @@ class ConsoleMenuTest {
         Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
         Classroom classroom = new Classroom(UUID.randomUUID(), "Training Room", 20,
                 java.util.Set.of(projector), true);
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         Customer bookingCustomer = customers.save(new IndividualCustomer(UUID.randomUUID(),
                 "Booking Customer", "booking.customer@example.test"));
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -97,7 +97,7 @@ class ConsoleMenuTest {
 
     @Test
     void savesBookingForChosenCustomerAfterAmbiguousNameAndInvalidChoices() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alex Smith", "first@example.test"));
         Customer chosen = customers.save(new IndividualCustomer(UUID.randomUUID(),
                 "Alex Jones", "second@example.test"));
@@ -127,7 +127,7 @@ class ConsoleMenuTest {
 
     @Test
     void retriesBlankAndPartialEmailBeforeBookingWithExactEmail() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         Customer chosen = customers.save(new IndividualCustomer(UUID.randomUUID(),
                 "Alice Smith", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
@@ -150,7 +150,7 @@ class ConsoleMenuTest {
     @Test
     void cancellingOrEndingCustomerSelectionDoesNotStartBookingOrSave() {
         for (String selection : List.of("0\n0\n", "", "alex\n0\n0\n", "alex\n")) {
-            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            TestCustomers customers = new TestCustomers();
             customers.save(new IndividualCustomer(UUID.randomUUID(), "Alex Smith", "first@example.test"));
             customers.save(new IndividualCustomer(UUID.randomUUID(), "Alex Jones", "second@example.test"));
             List<Booking> saved = new ArrayList<>();
@@ -171,7 +171,7 @@ class ConsoleMenuTest {
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
 
-        menu("11\n0\n", output, new InMemoryCustomerRepository(),
+        menu("11\n0\n", output, new TestCustomers(),
                 List.of(), List.of(), List.of(), saved).run();
 
         String display = output.toString(StandardCharsets.UTF_8);
@@ -187,7 +187,7 @@ class ConsoleMenuTest {
             Equipment whiteboard = new Equipment(UUID.randomUUID(), "WHITEBOARD");
             Classroom room = new Classroom(UUID.randomUUID(), "Equipped Room", 20,
                     java.util.Set.of(projector, whiteboard), true);
-            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            TestCustomers customers = new TestCustomers();
             Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(),
                     "Alice Smith", "alice@example.test"));
             List<Booking> saved = new ArrayList<>();
@@ -245,7 +245,7 @@ class ConsoleMenuTest {
             Classroom small = new Classroom(UUID.randomUUID(), "Small", 2, java.util.Set.of(), false);
             Classroom first = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
             Classroom second = new Classroom(UUID.randomUUID(), "Room B", 30, java.util.Set.of(), false);
-            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            TestCustomers customers = new TestCustomers();
             customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
             List<Booking> saved = new ArrayList<>();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -268,7 +268,7 @@ class ConsoleMenuTest {
     @Test
     void failedBookingNeverShowsSuccessOrReference() {
         for (String details : List.of("\nalex.operator@example.test\n", "Alex\n\n")) {
-            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            TestCustomers customers = new TestCustomers();
             customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
             Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
             List<Booking> saved = new ArrayList<>();
@@ -284,7 +284,7 @@ class ConsoleMenuTest {
 
     @Test
     void endOfInputBeforeCommentsDoesNotSaveOrConfirmBooking() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
@@ -322,7 +322,7 @@ class ConsoleMenuTest {
                 "2026-12-02", "10:00", "11:00", "12", "", "n", "1");
         for (int step = 0; step <= answers.size(); step++) {
             for (String exit : List.of("CaNcEl\n0\n", "")) {
-                InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+                TestCustomers customers = new TestCustomers();
                 customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
                 Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
                 List<Booking> saved = new ArrayList<>();
@@ -346,7 +346,7 @@ class ConsoleMenuTest {
         Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
         Classroom first = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(projector), false);
         Classroom second = new Classroom(UUID.randomUUID(), "Room B", 30, java.util.Set.of(projector), false);
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -368,7 +368,7 @@ class ConsoleMenuTest {
     void backFromCommentsAllowsChangingRoomBeforeSaving() {
         Classroom first = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         Classroom second = new Classroom(UUID.randomUUID(), "Room B", 30, java.util.Set.of(), false);
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -383,7 +383,7 @@ class ConsoleMenuTest {
 
     @Test
     void backFromBookingUserNameAllowsChoosingAnotherCustomer() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alex", "alex@example.test"));
         Customer alice = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
@@ -410,7 +410,7 @@ class ConsoleMenuTest {
 
     @Test
     void noAvailabilityCanGoBackAndChangeRequirements() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
@@ -427,7 +427,7 @@ class ConsoleMenuTest {
 
     @Test
     void backEditsTimesAndKeepsNameEmailAndOtherAnswers() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
@@ -448,7 +448,7 @@ class ConsoleMenuTest {
     void backCanClearPreviouslySelectedEquipment() {
         Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -463,7 +463,7 @@ class ConsoleMenuTest {
 
     @Test
     void bookingEndTimeUsesStartDateAndRetriesInvalidTimes() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
@@ -484,7 +484,7 @@ class ConsoleMenuTest {
 
     @Test
     void changingStartDateReusesEndClockTimeOnTheNewDate() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
@@ -501,7 +501,7 @@ class ConsoleMenuTest {
 
     @Test
     void explicitTodaySelectionUsesTodayAndRetainsItWhenRevisiting() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
@@ -520,7 +520,7 @@ class ConsoleMenuTest {
 
     @Test
     void dateSelectionDoesNotInferTodayFromATime() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
@@ -535,7 +535,7 @@ class ConsoleMenuTest {
 
     @Test
     void showsSavedBookingConfirmationBeforeWaitingAndReturningToMenu() {
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
         List<Booking> saved = new ArrayList<>();
@@ -571,7 +571,7 @@ class ConsoleMenuTest {
         ConsoleView view = new ConsoleView(new ByteArrayInputStream(
                 "5\n11\n2\nUpdated Room B\n40\n\ny\n0\n".getBytes(StandardCharsets.UTF_8)), new PrintStream(output));
         var controller = new ClassroomController(new ClassroomService(new InMemoryClassroomRepository(inventory), List::of));
-        new ConsoleMenu(controller, new CustomerController(new CustomerService(new InMemoryCustomerRepository())),
+        new ConsoleMenu(controller, new CustomerController(new CustomerService(new TestCustomers())),
                 null, (BookingScheduleController) null, view).run();
         assertEquals(first, inventory.getFirst());
         assertEquals(new Classroom(second.id(), "Updated Room B", 40, java.util.Set.of(), true), inventory.get(1));
@@ -590,7 +590,7 @@ class ConsoleMenuTest {
             ConsoleView view = new ConsoleView(new ByteArrayInputStream(
                     ("5\n" + selection).getBytes(StandardCharsets.UTF_8)), new PrintStream(output));
             var controller = new ClassroomController(new ClassroomService(new InMemoryClassroomRepository(inventory), List::of));
-            new ConsoleMenu(controller, new CustomerController(new CustomerService(new InMemoryCustomerRepository())),
+            new ConsoleMenu(controller, new CustomerController(new CustomerService(new TestCustomers())),
                     null, (BookingScheduleController) null, view).run();
             assertEquals(List.of(room), inventory);
             assertFalse(output.toString(StandardCharsets.UTF_8).contains("Classroom name:"));
@@ -601,7 +601,7 @@ class ConsoleMenuTest {
     void unavailableRoomCanChangeTimesWithoutReenteringCustomerOrRequirements() {
         Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(projector), true);
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         Booking occupied = new Booking(UUID.randomUUID(), customer.id(), UUID.randomUUID(), room.id(),
                 BookingTimeFormat.parse("2027-01-05 9:00"), BookingTimeFormat.parse("2027-01-05 10:00"), null);
@@ -626,7 +626,7 @@ class ConsoleMenuTest {
     @Test
     void unavailableRoomCanChangeRequirementsAndKeepOriginalTimes() {
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -649,7 +649,7 @@ class ConsoleMenuTest {
     void unavailableRoomRecoveryCanRepeatAndCancelWithoutSaving() {
         for (String exit : List.of("0\n0\n", "cancel\n0\n", "")) {
             Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(), false);
-            InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+            TestCustomers customers = new TestCustomers();
             customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
             List<Booking> saved = new ArrayList<>();
             ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -670,7 +670,7 @@ class ConsoleMenuTest {
     void unregisteredEquipmentShowsSimpleMessageAndBookingCanContinue() {
         Equipment projector = new Equipment(UUID.randomUUID(), "PROJECTOR");
         Classroom room = new Classroom(UUID.randomUUID(), "Room A", 20, java.util.Set.of(projector), false);
-        InMemoryCustomerRepository customers = new InMemoryCustomerRepository();
+        TestCustomers customers = new TestCustomers();
         Customer customer = customers.save(new IndividualCustomer(UUID.randomUUID(), "Alice", "alice@example.test"));
         List<Booking> saved = new ArrayList<>();
         ByteArrayOutputStream output = new ByteArrayOutputStream();
@@ -707,7 +707,7 @@ class ConsoleMenuTest {
     @Test
     void registersListsAndExitsFromTheConsoleMenu() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        InMemoryCustomerRepository repository = new InMemoryCustomerRepository();
+        TestCustomers repository = new TestCustomers();
         ConsoleMenu menu = menu("2\n1\n1\nAcme Ltd\nsales@acme.test\n"
                 + "1\n2\nAlex Customer\nalex.customer@example.test\n2\n0\n", output, repository);
 
@@ -727,7 +727,7 @@ class ConsoleMenuTest {
     void reportsInvalidMenuAndCustomerTypeChoices() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu menu = menu("not a number\n1\n8\n0\n", output,
-                new InMemoryCustomerRepository());
+                new TestCustomers());
 
         menu.run();
 
@@ -740,13 +740,13 @@ class ConsoleMenuTest {
     void reportsValidationAndPersistenceFailures() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu invalidInputMenu = menu("1\n1\n \ncompany@example.test\n0\n",
-                output, new InMemoryCustomerRepository());
+                output, new TestCustomers());
         invalidInputMenu.run();
         assertTrue(output.toString(StandardCharsets.UTF_8).contains("Company name must not be blank."));
 
         ByteArrayOutputStream persistenceOutput = new ByteArrayOutputStream();
         ConsoleMenu persistenceFailureMenu = menu("1\n2\nAlex Customer\nalex.customer@example.test\n0\n",
-                persistenceOutput, new InMemoryCustomerRepository(true));
+                persistenceOutput, new TestCustomers(true));
         persistenceFailureMenu.run();
         String persistenceMessage = persistenceOutput.toString(StandardCharsets.UTF_8);
         assertTrue(persistenceMessage.contains("Customer could not be saved. Please try again."));
@@ -766,7 +766,7 @@ class ConsoleMenuTest {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu menu = menu("7\n2026-12-02\n10:30\n11:30\n"
                         + "12\nPROJECTOR\ny\n0\n", output,
-                new InMemoryCustomerRepository(), List.of(available, booked),
+                new TestCustomers(), List.of(available, booked),
                 List.of(existingBooking), List.of(projector));
 
         menu.run();
@@ -784,7 +784,7 @@ class ConsoleMenuTest {
                 java.util.Set.of(projectorUppercase), true);
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu menu = menu("7\n2026-12-02\n10:00\n11:00\n"
-                        + "10\nPROJECTOR\ny\n0\n", output, new InMemoryCustomerRepository(),
+                        + "10\nPROJECTOR\ny\n0\n", output, new TestCustomers(),
                 List.of(room), List.of(), List.of(projectorUppercase, projectorLowercase));
 
         menu.run();
@@ -798,7 +798,7 @@ class ConsoleMenuTest {
     void stopsSearchWhenTimeInputEndsBeforeCapacity() {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         ConsoleMenu menu = menu("7\n2026-12-02\n10:00\n", output,
-                new InMemoryCustomerRepository());
+                new TestCustomers());
 
         menu.run();
 
@@ -808,20 +808,20 @@ class ConsoleMenuTest {
     }
 
     private ConsoleMenu menu(String input, ByteArrayOutputStream output,
-                              InMemoryCustomerRepository repository) {
+                              TestCustomers repository) {
         return menu(input, output, repository, List.of(), List.of(),
                 List.of(new Equipment(UUID.randomUUID(), "PROJECTOR")));
     }
 
     private ConsoleMenu menu(String input, ByteArrayOutputStream output,
-                             InMemoryCustomerRepository customerRepository,
+                             TestCustomers customerRepository,
                              List<Classroom> classrooms, List<Booking> bookings,
                              List<Equipment> equipment) {
         return menu(input, output, customerRepository, classrooms, bookings, equipment, new ArrayList<>());
     }
 
     private ConsoleMenu menu(String input, ByteArrayOutputStream output,
-                             InMemoryCustomerRepository customerRepository,
+                             TestCustomers customerRepository,
                              List<Classroom> classrooms, List<Booking> bookings,
                              List<Equipment> equipment, List<Booking> savedBookings) {
         ConsoleView view = new ConsoleView(
@@ -847,15 +847,15 @@ class ConsoleMenuTest {
                 bookingController, view);
     }
 
-    private static final class InMemoryCustomerRepository implements CustomerRepository {
+    private static final class TestCustomers implements CustomerRepository {
         private final List<Customer> customers = new ArrayList<>();
         private final boolean failOnSave;
 
-        private InMemoryCustomerRepository() {
+        private TestCustomers() {
             this(false);
         }
 
-        private InMemoryCustomerRepository(boolean failOnSave) {
+        private TestCustomers(boolean failOnSave) {
             this.failOnSave = failOnSave;
         }
 

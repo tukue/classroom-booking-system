@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class CustomerServiceTest {
     @Test
     void registersCompanyAndIndividualCustomersAndTrimsInput() {
-        CustomerService service = new CustomerService(new InMemoryCustomerRepository());
+        CustomerService service = new CustomerService(new TestCustomers());
 
         Customer company = service.registerCompany(" Acme Ltd ", " sales@acme.test ");
         Customer individual = service.registerIndividual(" Alex Customer ", " alex.customer@example.test ");
@@ -33,7 +33,7 @@ class CustomerServiceTest {
 
     @Test
     void rejectsBlankCustomerNameAndEmail() {
-        CustomerService service = new CustomerService(new InMemoryCustomerRepository());
+        CustomerService service = new CustomerService(new TestCustomers());
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.registerCompany("  ", "company@example.test"));
@@ -41,7 +41,7 @@ class CustomerServiceTest {
                 () -> service.registerIndividual("Customer", " "));
     }
 
-    private static final class InMemoryCustomerRepository implements CustomerRepository {
+    private static final class TestCustomers implements CustomerRepository {
         private final List<Customer> customers = new ArrayList<>();
 
         @Override

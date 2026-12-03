@@ -81,7 +81,7 @@ class BookingServiceTest {
         private final Customer customer = new CompanyCustomer(UUID.randomUUID(), "Example Company",
                 "customer@example.test");
         private final Classroom room;
-        private final MemoryCustomers customers = new MemoryCustomers();
+        private final TestCustomers customers = new TestCustomers();
         private final MemoryClassrooms classrooms = new MemoryClassrooms();
         private final MemoryBookingUsers bookingUsers = new MemoryBookingUsers();
         private final MemoryBookings bookings = new MemoryBookings(bookingUsers);
@@ -102,7 +102,7 @@ class BookingServiceTest {
         }
     }
 
-    private static final class MemoryCustomers implements CustomerRepository {
+    private static final class TestCustomers implements CustomerRepository {
         private final List<Customer> customers = new ArrayList<>();
 
         @Override
